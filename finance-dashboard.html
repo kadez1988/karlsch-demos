@@ -380,6 +380,7 @@ var DSO_TREND = [28,29,31,32,33,34,35,36,36,37,37,38];
 
 var RECEIVABLES_START = 132000; // offene Forderungen zu Jahresbeginn (Basiswert)
 var PAYABLES_START    =  76000; // offene Verbindlichkeiten zu Jahresbeginn (Basiswert)
+var INVENTORY         = 165000; // Lagerbestand (Waren/Material) — Basis für Lagerdauer (DIO)
 
 /* Posten UNTERHALB des EBITDA: sie stehen in keiner Gewinnrechnung, kosten aber echtes Geld. Genau
    hier entsteht die Lücke zwischen "profitabel" und "zahlungsfähig". */
@@ -423,7 +424,7 @@ var TOTAL_EBITDA = TOTAL_ROHERTRAG - TOTAL_PERSONAL - TOTAL_OVERHEAD;
 var TOTAL_COGS = TOTAL_REVENUE - TOTAL_ROHERTRAG;
 var TOTAL_RECEIVABLES = RECEIVABLES.reduce(function(s,r){ return s+r.betrag; },0);
 var TOTAL_PAYABLES = PAYABLES.reduce(function(s,p){ return s+p.betrag; },0);
-var WORKING_CAPITAL = TOTAL_RECEIVABLES - TOTAL_PAYABLES;
+var WORKING_CAPITAL = TOTAL_RECEIVABLES + INVENTORY - TOTAL_PAYABLES;
 var FREE_LIQUIDITY = CASH_ACCOUNTS.reduce(function(s,a){ return s+a.betrag; },0);
 
 /* Stückzahl je Produkt = Umsatz ÷ Preis (nie unabhängig gepflegt — garantiert konsistent). */
@@ -437,6 +438,11 @@ var DSO = TOTAL_RECEIVABLES / TOTAL_REVENUE * 365;
 /* Gegenstück auf der Lieferantenseite, gleiche Logik gegen den Wareneinsatz gerechnet. War vorher
    als "31 Tage" hartcodiert und passte damit nicht zur Verbindlichkeiten-Summe. */
 var DPO = TOTAL_PAYABLES / TOTAL_COGS * 365;
+/* Lagerdauer (Days Inventory Outstanding) und Cash Conversion Cycle: wie viele Tage Geld im
+   operativen Kreislauf gebunden ist (Einkauf -> Lager -> Forderung -> Zahlungseingang, minus
+   Lieferantenziel). Je niedriger, desto cash-effizienter. */
+var DIO = INVENTORY / TOTAL_COGS * 365;
+var CCC = DSO + DIO - DPO;
 
 /* Der Umsatz wächst über das Jahr (195k → 290k) UND die Kunden zahlen langsamer (DSO 28 → 38).
    Beides zusammen bindet Geld in Forderungen: was fakturiert ist, ist noch lange nicht kassiert.
@@ -559,11 +565,16 @@ function svgEl(tag, attrs, content){
 function barChart(labels, series, opts){
   opts = opts || {};
   var fmt = opts.valueFormat || eur;
-  var W = opts.width||820, H = opts.height||230, padL=40, padB=28, padT=14, padR=10;
+  var W = opts.width||820, H = opts.height||230, padL=opts.yAxis?58:40, padB=28, padT=14, padR=10;
   var chartW = W-padL-padR, chartH = H-padT-padB;
   var maxV = 0;
   series.forEach(function(s){ s.values.forEach(function(v){ if (v!=null && v>maxV) maxV=v; }); });
   if (maxV<=0) maxV = 1;
+  var scaleMax = maxV;
+  if (opts.yAxis){
+    var _mag = Math.pow(10, Math.floor(Math.log10(maxV)));
+    scaleMax = Math.ceil(maxV/(_mag/2))*(_mag/2);
+  }
   var n = labels.length;
   var groupW = chartW/n;
   var barW = Math.min(26, (groupW*0.62)/series.length);
@@ -573,6 +584,14 @@ function barChart(labels, series, opts){
   var fcFrom = (opts.forecastFrom==null) ? n : opts.forecastFrom;
   var svg = '<svg style="--vbw:'+W+'px" viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg">';
   svg += svgEl('line',{x1:padL,y1:H-padB,x2:W-padR,y2:H-padB,stroke:'rgba(51,22,19,.18)','stroke-width':1});
+  if (opts.yAxis){
+    svg += svgEl('text',{x:padL-6,y:(H-padB+3).toFixed(1),'text-anchor':'end','font-size':9,fill:'#7A6A63'}, '0');
+    for (var g=1; g<=4; g++){
+      var gv = scaleMax*g/4, gy = (H-padB-(gv/scaleMax)*chartH);
+      svg += svgEl('line',{x1:padL,y1:gy.toFixed(1),x2:W-padR,y2:gy.toFixed(1),stroke:'rgba(51,22,19,.10)','stroke-width':1});
+      svg += svgEl('text',{x:padL-6,y:(gy+3).toFixed(1),'text-anchor':'end','font-size':9,fill:'#7A6A63'}, Math.round(gv/1000)+'k €');
+    }
+  }
   if (fcFrom < n){
     var sepX = padL + fcFrom*groupW;
     svg += svgEl('rect',{x:sepX.toFixed(1), y:padT, width:(chartW-(sepX-padL)).toFixed(1), height:chartH, fill:'#331613', opacity:'0.035'});
@@ -589,7 +608,7 @@ function barChart(labels, series, opts){
     series.forEach(function(s,si){
       var v = s.values[i];
       if (v==null) return;
-      var h = (v/maxV)*chartH;
+      var h = (v/scaleMax)*chartH;
       var x = gx - (series.length*barW)/2 + si*barW;
       var y = H-padB-h;
       svg += svgEl('rect',{x:x.toFixed(1), y:y.toFixed(1), width:barW.toFixed(1), height:Math.max(h,1).toFixed(1), rx:2, fill:s.color, opacity:(isFc?'0.45':'1')},
@@ -725,6 +744,27 @@ function lineChart(labels, series, opts){
   labels.forEach(function(l,i){
     svg += svgEl('text',{x:x(i).toFixed(1), y:H-8, 'text-anchor':'middle','font-size':9.5,fill:'#7A6A63'}, l);
   });
+  /* "heute"-Markierung: senkrechte Linie + Punkt am aktuellen Stand (letzter abgeschlossener Monat). */
+  if (opts.todayIndex != null){
+    var tx = x(opts.todayIndex), tv = series[0].values[opts.todayIndex];
+    svg += svgEl('line',{x1:tx.toFixed(1),y1:padT,x2:tx.toFixed(1),y2:(H-padB).toFixed(1),stroke:'#331613','stroke-width':1,'stroke-dasharray':'4 3',opacity:'0.45'});
+    svg += svgEl('circle',{cx:tx.toFixed(1),cy:y(tv).toFixed(1),r:4.5,fill:'#331613',stroke:'#fff','stroke-width':1.5});
+    svg += svgEl('text',{x:tx.toFixed(1),y:(padT-6).toFixed(1),'text-anchor':'middle','font-size':10,'font-weight':700,fill:'#331613'},'heute');
+  }
+  /* Nulldurchgang: wo der Kassenstand erstmals ins Minus kippt (linear interpoliert). */
+  if (opts.markZeroCross){
+    var zv = series[0].values;
+    for (var zi=0; zi<zv.length-1; zi++){
+      if (zv[zi] >= 0 && zv[zi+1] < 0){
+        var zf = zv[zi]/(zv[zi]-zv[zi+1]);
+        var zx = x(zi) + zf*(x(zi+1)-x(zi));
+        svg += svgEl('line',{x1:zx.toFixed(1),y1:(padT).toFixed(1),x2:zx.toFixed(1),y2:(H-padB).toFixed(1),stroke:'#C0392B','stroke-width':1,'stroke-dasharray':'4 3',opacity:'0.7'});
+        svg += svgEl('circle',{cx:zx.toFixed(1),cy:y(0).toFixed(1),r:5,fill:'#C0392B',stroke:'#fff','stroke-width':1.5});
+        svg += svgEl('text',{x:zx.toFixed(1),y:(y(0)-9).toFixed(1),'text-anchor':'middle','font-size':10,'font-weight':700,fill:'#C0392B'},'Kontostand 0 €');
+        break;
+      }
+    }
+  }
   svg += '</svg>';
   return svg;
 }
@@ -1323,34 +1363,52 @@ function renderTab_liquiditaet(){
   html += kpiCard('Nettoliquiditätsveränderung', '<span class="'+(netChangePeriod>=0?'ksfd-good':'ksfd-bad')+'">'+(netChangePeriod>=0?'+':'')+eur(netChangePeriod)+'</span>', 'nach allen Abflüssen');
   html += '</div>';
 
+  /* ---- Volle Aufschlüsselung: Umsatz -> jede Kostenart -> Netto-Cashflow -> Runway ---- */
+  html += '<div class="ksfd-h2">Von Umsatz zur Runway — volle Aufschlüsselung</div>';
+  html += '<div class="ksfd-blockintro">Die komplette Kette auf einen Blick: vom Umsatz über jede einzelne Kostenart bis zum Geld, das unterm Strich übrig bleibt — und was das für die Reichweite der Liquidität bedeutet.</div>';
+  var casc = [
+    ['Umsatz',                        TOTAL_REVENUE,            '', true],
+    ['− Wareneinsatz (variabel)', -TOTAL_COGS,             'Material/Ware, schwankt mit dem Umsatz', false],
+    ['= Rohertrag',                   TOTAL_ROHERTRAG,          pct(BLENDED_MARGIN*100)+' Marge', true],
+    ['− Personal',               -TOTAL_PERSONAL,          'inkl. Lohnnebenkosten', false],
+    ['− Marketing',              -OVERHEAD_COST['Marketing'], '', false],
+    ['− Miete & Betriebskosten', -OVERHEAD_COST['Miete & Betriebskosten'], '', false],
+    ['− IT & Tools',             -OVERHEAD_COST['IT & Tools'], '', false],
+    ['− Sonstiges',              -OVERHEAD_COST['Sonstiges'], '', false],
+    ['= EBITDA',                      TOTAL_EBITDA,             pct(TOTAL_EBITDA/TOTAL_REVENUE*100)+' Marge', true],
+    ['− Steuern',                -STEUERN_YEAR,            'KöSt-Vorauszahlung + Nachzahlung', false],
+    ['− Zinsen',                 -ZINSEN_YEAR,             'Finanzierungsaufwand', false],
+    ['− Aufbau Forderungen',     -AR_AUFBAU,               'Geld in offenen Rechnungen gebunden', false],
+    ['+ Lieferantenkredit',           AP_ENTLASTUNG,            'noch offene Verbindlichkeiten entlasten den Cash-out', false],
+    ['= Operativer Cashflow',         OP_CASHFLOW_YEAR,         'das laufende Geschäft erwirtschaftet Geld', true],
+    ['− Investitionen (CapEx)',  -CAPEX_YEAR,              pct(CAPEX_YEAR/TOTAL_REVENUE*100)+' vom Umsatz — Wachstum im Voraus', false],
+    ['− Kredittilgung',          -TILGUNG_YEAR,            'reine Tilgung, keine GuV-Position', false],
+    ['= Netto-Cashflow',              NET_CASHFLOW_YEAR,        'Veränderung des Kontostands pro Jahr', true]
+  ];
+  html += '<div class="ksfd-tablewrap"><table><thead><tr><th>Position</th><th>Betrag (Jahr)</th><th>Erläuterung</th></tr></thead><tbody>';
+  casc.forEach(function(r){
+    var val = r[1] < 0 ? '<span class="'+(r[3]?'ksfd-bad':'')+'">−'+eur(-r[1])+'</span>' : '<span class="ksfd-good">+'+eur(r[1])+'</span>';
+    html += '<tr'+(r[3]?' style="font-weight:700;background:#F8F6F2;"':'')+'><td>'+r[0]+'</td><td>'+val+'</td><td>'+r[2]+'</td></tr>';
+  });
+  html += '</tbody></table></div>';
+
+  /* Burn-Zerlegung — nutzt denselben vorausschauenden Burn (AVG_BURN) und dieselbe Reichweite
+     (RUNWAY_MONTHS) wie die Kachel "Rechnerische Reichweite", damit es auf der ganzen Seite nur
+     EINE Runway-Zahl gibt. Zeigt, dass fast der gesamte Burn reine Investition ist. */
+  var capexM = CAPEX_YEAR/12;
+  var burnOhneCapex = AVG_BURN - capexM;
+  html += '<div class="ksfd-grid">';
+  html += kpiCard('Monatlicher Burn', '<span class="ksfd-bad">'+eur(AVG_BURN)+'</span>', 'Ø der noch offenen Monate · Liquidität reicht '+RUNWAY_MONTHS.toLocaleString('de-DE',{maximumFractionDigits:1})+' Monate');
+  html += kpiCard('davon Investitionen (CapEx)', '<span class="ksfd-warn2">'+eur(capexM)+' /Monat</span>', pct(capexM/AVG_BURN*100,0)+' des gesamten Burns');
+  html += '</div>';
+  html += '<div class="ksfd-blockintro"><b>Fast der gesamte Geldabfluss sind Investitionen.</b> Ohne CapEx läge der Burn bei nur rund '+eur(burnOhneCapex)+' pro Monat — die Liquidität würde ein Vielfaches länger reichen. Der Engpass ist also eine bewusste Wachstumsentscheidung, kein operatives Loch: Das laufende Geschäft erwirtschaftet '+eur(OP_CASHFLOW_YEAR)+' im Jahr.</div>';
+
   html += '<div class="ksfd-h2">Vom EBITDA zum Kontostand</div>';
   html += '<div class="ksfd-blockintro">Diese Brücke ist der Kern des Befunds: der Gewinn ist da, aber die Posten unterhalb des EBITDA zehren ihn vollständig auf und drehen das Ergebnis ins Minus. Aufgebaut wie eine Kapitalflussrechnung — erst operativ, dann Investition und Finanzierung.</div>';
   /* Breiterer viewBox als der Standard-820: bei 9 Schritten überlappten sonst die Beschriftungen
      "−Aufbau Forderungen" und "+Lieferantenkredit". Das SVG skaliert ohnehin auf Kartenbreite,
      mehr viewBox-Breite heißt also nur relativ kleinere Schrift und mehr Luft je Spalte. */
   html += chartCard('EBITDA → Netto-Cashflow (Gesamtjahr)', waterfallChart(buildCashBridge(), {width:1000, height:290}));
-
-  /* Bewusst als rohes Markup statt über tableWrap(): die Brücke braucht ein Zwischentotal mitten in
-     der Tabelle, und sie darf NICHT sortierbar sein — eine umsortierte Kapitalflussrechnung ergibt
-     keinen Sinn. Ohne th[data-key] überspringt makeSortable() die Tabelle automatisch. */
-  var bridgeRows = [
-    ['EBITDA (Gewinn vor Abschreibungen)', TOTAL_EBITDA,   'das operative Geschäft trägt sich', false],
-    ['Aufbau Forderungen',                 -AR_AUFBAU,     'Umsatz wächst und Kunden zahlen langsamer (DSO '+DSO_TREND[0]+' → '+num(DSO)+' Tage)', false],
-    ['Lieferantenkredit',                  AP_ENTLASTUNG,  'Verbindlichkeiten stiegen mit — finanziert einen Teil des Forderungsaufbaus', false],
-    ['Steuern',                            -STEUERN_YEAR,  'KöSt-Vorauszahlungen plus Nachzahlung Vorjahr', false],
-    ['Zinsen',                             -ZINSEN_YEAR,   'Finanzierungsaufwand', false],
-    ['= Operativer Cashflow',              OP_CASHFLOW_YEAR, 'das laufende Geschäft erwirtschaftet unterm Strich Geld', true],
-    ['Investitionen (CapEx)',              -CAPEX_YEAR,    pct(CAPEX_YEAR/TOTAL_REVENUE*100)+' vom Umsatz — Wachstum kostet Geld im Voraus', false],
-    ['Kredittilgung',                      -TILGUNG_YEAR,  'reine Tilgung — taucht in keiner Gewinnrechnung auf', false],
-    ['= Netto-Cashflow',                   NET_CASHFLOW_YEAR, 'das ist die Veränderung des Kontostands', true]
-  ];
-  html += '<div class="ksfd-tablewrap"><table><thead><tr><th>Position</th><th>Betrag</th><th>Erläuterung</th></tr></thead><tbody>';
-  bridgeRows.forEach(function(r){
-    var val = r[1]>=0 ? '<span class="ksfd-good">+'+eur(r[1])+'</span>' : '<span class="'+(r[3]?'ksfd-bad':'')+'">−'+eur(-r[1])+'</span>';
-    html += '<tr'+(r[3]?' style="font-weight:700;background:#F8F6F2;"':'')+'><td>'+r[0]+'</td><td>'+val+'</td><td>'+r[2]+'</td></tr>';
-  });
-  html += '</tbody></table></div>';
-  html += '<div class="ksfd-blockintro">Deshalb ist der operative Cashflow positiv und der Netto-Cashflow trotzdem negativ: '+eur(OP_CASHFLOW_YEAR)+' aus dem laufenden Geschäft minus '+eur(CAPEX_YEAR)+' Investitionen minus '+eur(TILGUNG_YEAR)+' Tilgung ergibt −'+eur(Math.abs(NET_CASHFLOW_YEAR))+'. Investition und Tilgung stehen in keiner Gewinnrechnung, kosten aber Geld.</div>';
 
   html += '<div class="ksfd-h2">Kontenübersicht</div>';
   html += tableWrap(['Konto','Betrag'], CASH_ACCOUNTS.map(function(a){ return {cells:[a.konto, eur(a.betrag)], sortAttrs:{konto:a.konto, betrag:a.betrag}}; }),
@@ -1363,28 +1421,25 @@ function renderTab_liquiditaet(){
   html += kpiCard('Rechnerische Reichweite', '<span class="ksfd-bad">'+RUNWAY_MONTHS.toLocaleString('de-DE',{maximumFractionDigits:1})+' Monate</span>', 'ohne Neugeschäft und ohne Gegenmaßnahmen');
   html += kpiCard('Geld bei Kunden statt auf der Bank', '<span class="ksfd-bad">'+eur(TOTAL_RECEIVABLES-FREE_LIQUIDITY)+'</span>', 'offene Forderungen minus Kontostand');
   html += '</div>';
-  html += chartCard('Burn-Rate-Verlauf (12 Monate)', barChart(MONTHS, [
-    { name:'Netto-Burn', color:'#EA591E', values:NET_CASH.map(function(v){return -v;}) }
-  ]));
-
   html += '<div class="ksfd-charts-row">';
   html += chartCard('Kumulierter Cash-Verlauf + Projektion', lineChart(MONTHS.concat(['+1M','+2M','+3M']), [
     { name:'Kassenstand', color:'#EA591E', values:cumulativeCash().concat(projectCash(3)) }
-  ], { area:true }));
+  ], { area:true, todayIndex:TODAY_ELAPSED_MONTHS-1, markZeroCross:true }));
   html += chartCard('Cash-in vs. Cash-out je Monat', barChart(MONTHS, [
     { name:'Cash-in', color:'#D8D2C8', values:CASH_IN },
     { name:'Cash-out', color:'#331613', values:CASH_OUT }
-  ]), legend([['#D8D2C8','Cash-in'],['#331613','Cash-out (inkl. Investitionen)']]));
+  ], {yAxis:true}), legend([['#D8D2C8','Cash-in'],['#331613','Cash-out (inkl. Investitionen)']]));
   html += '</div>';
   html += '<div class="ksfd-blockintro">Der Kassenstand sinkt in <b>jedem einzelnen Monat</b> — auch in den umsatzstärksten. Das ist kein Saisoneffekt, sondern strukturell. Und Wachstum löst das Problem nicht von selbst: mehr Umsatz bindet zuerst <em>zusätzliches</em> Geld in Forderungen und verschärft die Lage kurzfristig, bevor sie sich verbessert.</div>';
 
   html += '<div class="ksfd-h2">Block B — Working Capital</div>';
   html += '<div class="ksfd-grid">';
-  html += kpiCard('Working Capital', eur(WORKING_CAPITAL), eur(TOTAL_RECEIVABLES)+' Forderungen − '+eur(TOTAL_PAYABLES)+' Verbindlichkeiten');
-  html += kpiCard('Working-Capital-Quote', pct(WORKING_CAPITAL/TOTAL_REVENUE*100), 'vom Jahresumsatz');
-  html += kpiCard('Zahlungsziel-Lücke', '<span class="ksfd-bad">'+num(DSO-DPO)+' Tage</span>', 'DSO '+num(DSO)+' − DPO '+num(DPO)+' Tage');
+  html += kpiCard('Working Capital', eur(WORKING_CAPITAL), eur(TOTAL_RECEIVABLES)+' Forderungen + '+eur(INVENTORY)+' Lager − '+eur(TOTAL_PAYABLES)+' Verbindlichkeiten');
+  html += kpiCard('Working-Capital-Quote', pct(WORKING_CAPITAL/TOTAL_REVENUE*100), 'vom Jahresumsatz · gebundenes Kapital');
+  html += kpiCard('Cash Conversion Cycle', '<span class="ksfd-bad">'+num(Math.round(DSO)+Math.round(DIO)-Math.round(DPO))+' Tage</span>', 'DSO '+num(DSO)+' + Lager '+num(DIO)+' − DPO '+num(DPO)+' Tage');
+  html += kpiCard('Zahlungsziel-Lücke', '<span class="ksfd-warn2">'+num(DSO-DPO)+' Tage</span>', 'DSO '+num(DSO)+' − DPO '+num(DPO)+' Tage');
   html += '</div>';
-  html += '<div class="ksfd-blockintro">Die Verbindlichkeiten sind im Cashflow oben eingerechnet: der Aufbau um '+eur(AP_ENTLASTUNG)+' über das Jahr wirkt als Lieferantenkredit und entlastet den Cash-out (eigene Zeile in der Brücke). Er deckt aber nur einen Bruchteil des Forderungsaufbaus von '+eur(AR_AUFBAU)+'. <b>Kern des Problems ist die Zahlungsziel-Lücke:</b> die eigenen Kunden bekommen '+num(DSO)+' Tage, die Lieferanten geben nur '+num(DPO)+' — das Unternehmen finanziert '+num(DSO-DPO)+' Tage Umsatz aus eigener Tasche vor.</div>';
+  html += '<div class="ksfd-blockintro">Working Capital ist <b>gebundenes Kapital</b> — Geld, das in Forderungen und Lager steckt statt auf dem Konto. Der <b>Cash Conversion Cycle</b> zeigt das in Tagen: '+num(DSO)+' Tage bis Kunden zahlen + '+num(DIO)+' Tage Ware im Lager − '+num(DPO)+' Tage Lieferantenziel = <b>'+num(Math.round(DSO)+Math.round(DIO)-Math.round(DPO))+' Tage</b>, die Geld im operativen Kreislauf gebunden ist. Je niedriger, desto cash-effizienter. Größter Hebel hier: die eigenen Kunden bekommen '+num(DSO)+' Tage, die Lieferanten geben nur '+num(DPO)+' — jeder Tag weniger DSO setzt direkt Liquidität frei.</div>';
 
   html += '<div class="ksfd-h2">Block C — Investitionen</div>';
   html += '<div class="ksfd-grid">';
