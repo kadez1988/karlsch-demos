@@ -6,13 +6,15 @@
 <title>Karl Schedlberger — Fractional CFO & KI-Automatisierung (Entwurf)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Early Sans über Adobe Fonts, dasselbe Kit wie auf karlsch.at (lizenziert über Adobe) -->
+<link rel="stylesheet" href="https://use.typekit.net/ufk0abh.css">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 <style>
   :root {
     --ks-orange:#EA591E; --ks-orange-deep:#8B2E10;
     --ks-brown:#331613; --ks-brown-soft:#3f1d19;
     --ks-cream:#E0DDD8; --ks-cream-dim:rgba(224,221,216,.72);
-    --font:'Early Sans','Inter','Helvetica Neue',Arial,sans-serif;
+    --font:'early-sans-variable','Inter','Helvetica Neue',Arial,sans-serif;
   }
   * { margin:0; padding:0; box-sizing:border-box; }
   html { scroll-behavior:smooth; }
@@ -45,7 +47,7 @@
       radial-gradient(ellipse 70% 90% at 92% 88%, rgba(234,89,30,.55) 0%, rgba(139,46,16,.35) 32%, rgba(51,22,19,0) 66%),
       var(--ks-brown); }
   .hero-grid { display:grid; grid-template-columns:1.15fr .85fr; gap:48px; align-items:center; padding:84px 0 76px; }
-  .eyebrow { display:inline-block; font-size:13.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--ks-orange); font-weight:600; margin-bottom:22px; }
+  .eyebrow { display:inline-block; font-size:16px; color:var(--ks-orange); font-weight:600; margin-bottom:20px; }
   h1.hero-title { font-size:clamp(38px,5vw,62px); line-height:1.04; font-weight:800; letter-spacing:-.025em; color:var(--ks-cream); }
   h1.hero-title .accent { color:var(--ks-orange); }
   .hero-sub { font-size:19px; color:var(--ks-cream-dim); margin:26px 0 34px; max-width:560px; }
@@ -82,7 +84,7 @@
   /* ---------- TRUST BAR ---------- */
   .trustbar { background:#2a120f; border-top:1px solid rgba(224,221,216,.08); border-bottom:1px solid rgba(224,221,216,.08); }
   .trustbar .wrap { padding:26px 28px; }
-  .trustbar p { text-align:center; font-size:13px; letter-spacing:.12em; text-transform:uppercase; color:var(--ks-cream-dim); margin-bottom:16px; }
+  .trustbar p { text-align:center; font-size:15px; color:var(--ks-cream-dim); margin-bottom:16px; }
   .marquee { overflow:hidden; -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%); mask-image:linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%); }
   .marquee-track { display:flex; align-items:center; width:max-content; animation:ks-scroll 32s linear infinite; }
   .marquee-track .logo-chip { margin-right:16px; flex:0 0 auto; }
@@ -100,18 +102,24 @@
   /* ---------- SECTION SHELL ---------- */
   .pad { padding:92px 0; }
   .section-head { text-align:center; max-width:720px; margin:0 auto 56px; }
-  .section-head .kick { color:var(--ks-orange); font-weight:600; letter-spacing:.12em; text-transform:uppercase; font-size:13.5px; }
+  .section-head .kick { color:var(--ks-orange); font-weight:600; font-size:16px; }
   .section-head h2 { font-size:clamp(30px,3.6vw,44px); font-weight:800; letter-spacing:-.02em; color:var(--ks-cream); margin:14px 0 14px; line-height:1.08; }
   .section-head p { color:var(--ks-cream-dim); font-size:18px; }
 
   /* ---------- RESULTS ---------- */
   .results { background:#2a120f; }
-  .rgrid { display:grid; grid-template-columns:repeat(3,1fr); gap:24px; }
   .rcard { background:var(--ks-brown-soft); border:1px solid rgba(224,221,216,.1); border-radius:18px; padding:34px 30px; }
-  .rcard .metric { font-size:38px; font-weight:800; color:var(--ks-orange); letter-spacing:-.02em; line-height:1.02; margin-bottom:14px; white-space:nowrap; }
-  .rcard .rco { font-size:14.5px; font-weight:700; color:var(--ks-cream); margin-bottom:10px; letter-spacing:.01em; }
-  .rcard p { color:var(--ks-cream-dim); font-size:15.5px; }
-  @media(max-width:860px){ .rgrid{ grid-template-columns:1fr; } }
+  .rcard .rhead { display:flex; align-items:center; flex-wrap:wrap; gap:10px 12px; margin-bottom:10px; }
+  .rcard .rco { font-size:20px; font-weight:700; color:var(--ks-cream); }
+  .rcard .role { font-size:13px; font-weight:700; color:var(--ks-orange); background:rgba(234,89,30,.14); border:1px solid rgba(234,89,30,.35); border-radius:999px; padding:3px 12px; }
+  .rcard p { color:var(--ks-cream-dim); font-size:16px; max-width:62ch; }
+  .rcard.lead { padding:40px 40px 36px; margin-bottom:24px; }
+  .rstats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:24px; margin-top:30px; padding-top:28px; border-top:1px solid rgba(224,221,216,.12); }
+  .rstats .metric { font-size:44px; font-weight:800; color:var(--ks-cream); letter-spacing:-.02em; line-height:1.05; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .rstats .metric.hi { color:var(--ks-orange); }
+  .rstats .lbl { font-size:14.5px; color:var(--ks-cream-dim); margin-top:6px; }
+  .rgrid2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px; }
+  @media(max-width:860px){ .rgrid2, .rstats { grid-template-columns:1fr; } .rstats .metric { font-size:38px; } .rcard.lead { padding:32px 26px; } }
 
   /* ---------- TESTIMONIALS ---------- */
   .tsection { background:var(--ks-cream); color:var(--ks-brown); }
@@ -132,14 +140,18 @@
   .tcard .who-logo .logo-text.maven { font-size:24px; color:#2a27e0; }
   .tcard .who b { display:block; font-size:15.5px; color:var(--ks-brown); }
   .tcard .who span { font-size:13.5px; color:rgba(51,22,19,.6); }
-  .tcard .stars { color:var(--ks-orange); font-size:15px; letter-spacing:2px; margin-bottom:14px; }
   @media(max-width:760px){ .tgrid{ grid-template-columns:1fr; } }
+  .tmore { text-align:center; margin-top:34px; }
+  .tmore a { color:var(--ks-orange-deep); font-weight:700; font-size:15.5px; text-decoration:none; border-bottom:1px solid rgba(139,46,16,.35); padding-bottom:2px; }
+  .tmore a:hover { color:var(--ks-orange); border-color:var(--ks-orange); }
 
   /* ---------- SERVICES ---------- */
   .scard-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:24px; }
   .scard { background:var(--ks-brown-soft); border:1px solid rgba(224,221,216,.1); border-radius:18px; padding:34px 30px; transition:transform .2s, border-color .2s; }
   .scard:hover { transform:translateY(-4px); border-color:rgba(234,89,30,.5); }
   .scard .ic { width:54px; height:54px; border-radius:14px; background:rgba(234,89,30,.14); display:flex; align-items:center; justify-content:center; margin-bottom:22px; }
+  .scard .fig { width:150px; aspect-ratio:5/4; margin:-10px 0 14px -14px; }
+  .scard .fig iframe { width:100%; height:100%; border:0; display:block; background:transparent; }
   .scard h3 { font-size:22px; font-weight:700; color:var(--ks-cream); margin-bottom:12px; }
   .scard p { color:var(--ks-cream-dim); font-size:16px; }
   .scard .demo-link { display:inline-block; margin-top:16px; color:var(--ks-orange); font-weight:600; font-size:15px; border-bottom:1px solid rgba(234,89,30,.4); padding-bottom:2px; transition:border-color .2s; }
@@ -148,6 +160,7 @@
 
   /* ---------- STEPS ---------- */
   .steps { background:#2a120f; }
+  .results + .steps { border-top:1px solid rgba(224,221,216,.1); }
   .step-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:30px; counter-reset:step; }
   .step { position:relative; padding-top:14px; }
   .step .num { font-size:15px; font-weight:800; color:var(--ks-brown); background:var(--ks-orange); width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; margin-bottom:20px; }
@@ -191,7 +204,7 @@
   .foot-brand { max-width:300px; }
   .foot-brand .brand { margin-bottom:14px; }
   .foot-brand p { color:var(--ks-cream-dim); font-size:14.5px; }
-  .foot-col h4 { font-size:13px; letter-spacing:.1em; text-transform:uppercase; color:var(--ks-cream-dim); margin-bottom:14px; }
+  .foot-col h4 { font-size:15px; font-weight:600; color:var(--ks-cream-dim); margin-bottom:12px; }
   .foot-col a { display:block; color:var(--ks-cream); opacity:.8; font-size:15px; margin-bottom:10px; transition:opacity .2s, color .2s; }
   .foot-col a:hover { opacity:1; color:var(--ks-orange); }
   .foot-bottom { border-top:1px solid rgba(224,221,216,.1); padding-top:22px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; color:var(--ks-cream-dim); font-size:13.5px; }
@@ -227,12 +240,11 @@
 <section class="hero" id="top">
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <span class="eyebrow">Fractional CFO · Business Consulting · KI-Automatisierung</span>
+      <span class="eyebrow">Fractional CFO · Finanz-Sparring · KI-Automatisierung</span>
       <h1 class="hero-title"><span class="accent">Mehr Gewinn</span> aus deinem Unternehmen.</h1>
-      <p class="hero-sub">Dein Finanzchef auf Zeit. Ich bringe Klarheit in deine Zahlen und KI-Automatisierung in deine Prozesse, damit du sicherer entscheidest und effizienter arbeitest.</p>
+      <p class="hero-sub">Ich finde mit dir, wo in deinen Zahlen Gewinn liegen bleibt, und automatisiere, was dich heute Zeit kostet.</p>
       <div class="hero-actions">
         <a href="#kontakt" class="btn-primary">Kostenloses Erstgespräch</a>
-        <a href="#mandate" class="btn-ghost">Ergebnisse ansehen →</a>
       </div>
     </div>
     <div class="portrait">
@@ -273,6 +285,35 @@
   </div>
 </section>
 
+<!-- ===== SERVICES ===== -->
+<section class="pad" id="leistungen">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="kick">Was ich mache</span>
+      <h2>Drei Hebel für dein Unternehmen</h2>
+      <p>Vom zweiten Blick auf deine Zahlen bis zur Automatisierung – alles mit einem Ziel: mehr Klarheit und mehr Gewinn.</p>
+    </div>
+    <div class="scard-grid">
+      <div class="scard">
+        <div class="fig"><iframe src="figuren/figur.html?name=waage" title="Figur Finanz-Sparring" loading="lazy" scrolling="no" tabindex="-1"></iframe></div>
+        <h3>Finanz-Sparring</h3>
+        <p>Jemand, mit dem du offen über deine Finanzen reden kannst. Wir tauschen uns regelmäßig aus: Du bekommst wertvollen Input von außen und einen ehrlichen zweiten Blick auf deine Zahlen.</p>
+      </div>
+      <div class="scard">
+        <div class="fig"><iframe src="figuren/figur.html?name=liquiditaet" title="Figur Fractional CFO" loading="lazy" scrolling="no" tabindex="-1"></iframe></div>
+        <h3>Fractional CFO</h3>
+        <p>Ich übernehme Reporting, Liquidität und Forecast und finde die Stellen, die dich Geld kosten. So weißt du jederzeit, wo du stehst und wohin es geht.</p>
+      </div>
+      <div class="scard">
+        <div class="fig"><iframe src="figuren/figur.html?name=band" title="Figur KI-Automatisierung" loading="lazy" scrolling="no" tabindex="-1"></iframe></div>
+        <h3>KI-Automatisierung</h3>
+        <p>Dashboards, Rechnungsprozesse, Warn-Systeme: Die Arbeit läuft von selbst – und meldet sich bei dir, wenn's wirklich zählt.</p>
+        <a href="https://www.karlsch.at/demo" class="demo-link">Die drei Tools live ausprobieren</a>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- ===== TESTIMONIALS ===== -->
 <section class="tsection pad" id="referenzen">
   <div class="wrap">
@@ -283,7 +324,6 @@
     <div class="tgrid">
 
       <div class="tcard">
-        <div class="stars">★★★★★</div>
         <blockquote>„Karl ist ein absoluter Finance-Fachmann und ich kann jedem Unternehmen empfehlen, mit ihm zusammenzuarbeiten, um Klarheit in P&amp;L-Themen zu bringen, die immer wichtiger werden, je größer eine Firma wird."</blockquote>
         <div class="who">
           <div class="who-logo"><img src="logos/chatarmin.svg" alt="Chatarmin"></div>
@@ -292,7 +332,6 @@
       </div>
 
       <div class="tcard">
-        <div class="stars">★★★★★</div>
         <blockquote>„Obwohl ich schon gut organisiert war, hat mir Karl einen ganz neuen Überblick über mein Unternehmen verschafft. Er hat Blind Spots aufgedeckt, Wege verkürzt und komplexe Dinge so runtergebrochen, dass sie endlich greifbar waren. Ich treffe meine Entscheidungen seitdem mit viel mehr Klarheit."</blockquote>
         <div class="who">
           <div class="who-logo"><span class="logo-text maven">maven</span></div>
@@ -301,7 +340,6 @@
       </div>
 
       <div class="tcard">
-        <div class="stars">★★★★★</div>
         <blockquote>„Was ich besonders schätze, ist seine schnelle, zuverlässige und strukturierte Arbeitsweise. Er hat sich in kürzester Zeit in unsere Geschäftsmodelle reingefuchst und unser Reporting auf ein ganz anderes Level gebracht. Besonders wertvoll: Er betrachtet nicht nur die Zahlen, sondern denkt unternehmerisch mit und zeigt proaktiv Optimierungspotenziale auf."</blockquote>
         <div class="who">
           <div class="who-logo"><img src="logos/brainandbabes.webp" alt="Brain & Babes"></div>
@@ -310,7 +348,6 @@
       </div>
 
       <div class="tcard">
-        <div class="stars">★★★★★</div>
         <blockquote>„Karl war für uns eine riesengroße Hilfe, um unsere Finanzen durch ein individuelles KI-Dashboard zu strukturieren und auf einen Klick alles im Blick zu haben. Das Beste daran: Er nimmt sich so viel Zeit, wie du brauchst, und erklärt es wirklich verständlich und mit so einer Gelassenheit! Egal welche Frage – er fuchst sich hinein und hat immer eine Antwort parat."</blockquote>
         <div class="who">
           <div class="who-logo"><img src="logos/cyk.svg" alt="CYK Collective" class="sq"></div>
@@ -319,6 +356,7 @@
       </div>
 
     </div>
+    <p class="tmore"><a href="https://www.linkedin.com/in/karl-schedlberger/details/recommendations/" target="_blank" rel="noopener">Alle Empfehlungen auf LinkedIn ansehen →</a></p>
   </div>
 </section>
 
@@ -328,52 +366,25 @@
     <div class="section-head">
       <span class="kick">Mandate</span>
       <h2>Ergebnisse aus der Zusammenarbeit</h2>
-      <p>Ein Auszug aus meinen Mandaten.</p>
+      <p>Ein Auszug – als Berater und in eigener Verantwortung als CEO und CFO.</p>
     </div>
-    <div class="rgrid">
-      <div class="rcard">
-        <div class="metric">Marktführer</div>
-        <div class="rco">JUNE · Reformer-Pilates, Wien</div>
-        <p>Von Null zur Nr. 1 in Wien – das Fundament für die Expansion auf mehrere Standorte.</p>
-      </div>
-      <div class="rcard">
-        <div class="metric">+10 %</div>
-        <div class="rco">Pizza Bussi Ciao</div>
-        <p>Umsatzwachstum pro Jahr, bei besserer Marge. Nur 24 Sitzplätze, 7-stelliger Umsatz.</p>
-      </div>
-      <div class="rcard">
-        <div class="metric">EBIT-Turnaround</div>
-        <div class="rco">Babetown</div>
-        <p>Von negativem EBIT zur Profitabilität saniert – und erfolgreich verkauft.</p>
+    <div class="rcard lead">
+      <div class="rhead"><span class="rco">JUNE, Reformer-Pilates in Wien</span><span class="role">Fractional CFO seit 2023</span></div>
+      <p>Von einem auf zwei Studios gewachsen und den Umsatz in zwei Jahren mehr als verdoppelt, bei über 25 % Umsatzrentabilität.</p>
+      <div class="rstats">
+        <div><div class="metric hi">×2</div><div class="lbl">Umsatz 2023 bis 2025</div></div>
+        <div><div class="metric">7-stellig</div><div class="lbl">Jahresumsatz</div></div>
+        <div><div class="metric">25 %+</div><div class="lbl">Umsatzrentabilität</div></div>
       </div>
     </div>
-  </div>
-</section>
-
-<!-- ===== SERVICES ===== -->
-<section class="pad" id="leistungen">
-  <div class="wrap">
-    <div class="section-head">
-      <span class="kick">Was ich mache</span>
-      <h2>Drei Hebel für dein Unternehmen</h2>
-      <p>Von der Finanzführung bis zur Automatisierung – alles mit einem Ziel: mehr Klarheit und mehr Gewinn.</p>
-    </div>
-    <div class="scard-grid">
-      <div class="scard">
-        <div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#EA591E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="20" x2="12" y2="10"></line><line x1="18" y1="20" x2="18" y2="4"></line><line x1="6" y1="20" x2="6" y2="16"></line></svg></div>
-        <h3>Fractional CFO</h3>
-        <p>Ich kümmere mich um Reporting, Liquidität und Forecast. So weißt du jederzeit, wo du stehst und wohin es geht.</p>
+    <div class="rgrid2">
+      <div class="rcard">
+        <div class="rhead"><span class="rco">Pizza Bussi Ciao</span><span class="role">4 Jahre als CEO</span></div>
+        <p>+10 % Umsatz pro Jahr bei besserer Marge. Nur 24 Sitzplätze, siebenstelliger Umsatz.</p>
       </div>
-      <div class="scard">
-        <div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#EA591E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.663 17h4.673M12 3v1M3 12h1M20 12h1M5.6 5.6l.7.7M18.4 5.6l-.7.7"></path><path d="M9 17a5 5 0 1 1 6 0 3 3 0 0 0-1 2v1a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-1a3 3 0 0 0-1-2z"></path></svg></div>
-        <h3>Business Consulting</h3>
-        <p>Ich finde die Fehler, die dich Geld kosten, und die Stellen, an denen mehr drin ist. Komplexe Zusammenhänge mach ich greifbar, damit du sie für deine Entscheidungen nutzen kannst.</p>
-      </div>
-      <div class="scard">
-        <div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#EA591E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M9 9h6v6H9z"></path><path d="M9 1v2M15 1v2M9 21v2M15 21v2M1 9h2M1 15h2M21 9h2M21 15h2"></path></svg></div>
-        <h3>KI-Automatisierung</h3>
-        <p>Dashboards, Rechnungsprozesse, Warn-Systeme: Die Arbeit läuft von selbst – und meldet sich bei dir, wenn's wirklich zählt.</p>
-        <a href="https://www.karlsch.at/demo" class="demo-link">Die drei Tools live ausprobieren →</a>
+      <div class="rcard">
+        <div class="rhead"><span class="rco">Babetown</span><span class="role">2 Jahre als CFO</span></div>
+        <p>Von negativem EBIT zur Profitabilität saniert und erfolgreich verkauft.</p>
       </div>
     </div>
   </div>
@@ -415,10 +426,9 @@
     <div class="about-text">
       <span class="kick">Kurz zu mir</span>
       <h2>Mag. Karl Schedlberger, MBA</h2>
-      <p>Fast jedes Unternehmen lässt bei den Finanzen Geld liegen, manche verkalkulieren sich bis in die Pleite. Ich berate KMUs bei ihren Zahlen, hol das Maximum raus und sicher dich nach unten ab.</p>
-      <p>Meine Herangehensweise an Finanzen kommt aus 18 Jahren Poker. Das hat mein Verständnis für Zahlen und Spieltheorie geschärft, und es lässt sich direkt aufs Unternehmen übertragen: aus der Flut an Informationen die Faktoren rausholen, die den Erfolg wirklich beeinflussen.</p>
+      <p>Fast jedes Unternehmen lässt bei den Finanzen Geld liegen, manche verkalkulieren sich bis in die Pleite. Ich berate KMUs bei ihren Zahlen, hol das Maximum raus und sichere dich nach unten ab.</p>
+      <p>18 Jahre Poker haben mich mehr über Entscheidungen gelehrt als jedes Studium: in Wahrscheinlichkeiten denken. Das eigene Spiel laufend analysieren und verbessern. Und Risiko so steuern, dass sich gute Entscheidungen langfristig auszahlen. Genau so gehe ich an dein Unternehmen heran: aus der Flut an Zahlen die paar Faktoren herausfiltern, die wirklich zählen, versteckte Fehler finden und nach Erwartungswert entscheiden statt nach Bauchgefühl.</p>
       <p>Seit 2017 habe ich mehrere Unternehmen mitgestaltet, operativ wie finanziell, mit eigener unternehmerischer Verantwortung. Dabei wurde klar: Meine größte Stärke sind die Finanzen, und darauf liegt heute mein Fokus.</p>
-      <div class="sig">„Erfolg ist kein Glücksspiel. Gute Finanzen sind eine Frage der Strategie, nicht des Zufalls."</div>
     </div>
   </div>
 </section>
@@ -428,10 +438,11 @@
   <div class="wrap cta-inner">
     <div class="cta-copy">
       <h2>Wo lässt dein Unternehmen gerade Geld liegen?</h2>
-      <p>Kein Verkaufsgespräch. Im Erstgespräch klären wir, wo bei dir Potenzial liegt und ob ich der Richtige bin.</p>
+      <p>Kein Verkaufsgespräch. Im Erstgespräch klären wir, wo bei dir Potenzial liegt und ob ich der Richtige bin – und welche Form zu dir passt: Sparring oder CFO auf Zeit.</p>
       <ul class="cta-list">
         <li><span class="chk">✓</span> Kostenlos &amp; unverbindlich</li>
         <li><span class="chk">✓</span> Konkrete erste Einschätzung</li>
+        <li><span class="chk">✓</span> Vertraulich, auf Wunsch mit NDA</li>
         <li><span class="chk">✓</span> Antwort meist innerhalb von 24 Stunden</li>
       </ul>
     </div>
@@ -459,7 +470,7 @@
           </svg>
           <span>Karl&nbsp;Schedlberger</span>
         </a>
-        <p>Fractional CFO, Business Consulting &amp; KI-Automatisierung. Wien, Österreich.</p>
+        <p>Fractional CFO, Finanz-Sparring &amp; KI-Automatisierung. Wien, Österreich.</p>
       </div>
       <div class="foot-col">
         <h4>Navigation</h4>
@@ -483,7 +494,7 @@
     </div>
     <div class="foot-bottom">
       <span>© 2026 KarlSch GmbH · karlsch.at</span>
-      <span>Fractional CFO · Business Consulting · KI-Automatisierung</span>
+      <span>Fractional CFO · Finanz-Sparring · KI-Automatisierung</span>
     </div>
   </div>
 </footer>
