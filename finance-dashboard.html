@@ -345,14 +345,22 @@ var RECEIVABLES = [
   { kunde:'Kunde H (Beratung)',     re:'RE-2478', betrag:19600, tage:3,  bucket:'0-30' }
 ];
 
-/* Kein Status "Offen" hier — alles >30 Tage überfällig hat laut Bank-Sync-Regel automatisch schon
-   eine Zahlungserinnerung bekommen. Erst danach ist "Mahnung senden" (manuelle Bestätigung) möglich. */
-var MAHNWESEN = [
-  { kunde:'Kunde A (Handel)',     re:'RE-2301', betrag:68000, tage:96, status:'1. Mahnung fällig' },
-  { kunde:'Kunde E (Industrie)',  re:'RE-2338', betrag:29500, tage:74, status:'Zahlungserinnerung gesendet' },
-  { kunde:'Kunde C (Logistik)',   re:'RE-2390', betrag:42800, tage:52, status:'Zahlungserinnerung gesendet' },
-  { kunde:'Kunde G (Produktion)', re:'RE-2412', betrag:23900, tage:45, status:'Zahlungserinnerung gesendet' }
+/* Mahnkaskade identisch zu Rechnungs-Cockpit und Warn-Bot: Tage NACH Fälligkeit.
+   Die Zahlungserinnerung geht automatisch raus, alles danach wird freigegeben. */
+var ZAHLUNGSZIEL = 30;
+var MAHN_STUFEN = [
+  { ab:7,  name:'Zahlungserinnerung' },
+  { ab:21, name:'1. Mahnung' },
+  { ab:35, name:'2. Mahnung' },
+  { ab:49, name:'Eskalation' }
 ];
+/* gesendet = zuletzt versandte Stufe (gleicher Stand wie im Rechnungs-Cockpit). Betrag und Tage kommen
+   aus RECEIVABLES: "Tage offen" zählt ab Rechnungsdatum, "Tage überfällig" erst nach dem Zahlungsziel. */
+var MAHN_GESENDET = { 'RE-2301':2, 'RE-2338':1, 'RE-2390':0, 'RE-2412':0 };
+var MAHNWESEN = RECEIVABLES.filter(function(r){ return r.tage>ZAHLUNGSZIEL; }).map(function(r){
+  return { kunde:r.kunde, re:r.re, betrag:r.betrag, tage:r.tage-ZAHLUNGSZIEL, gesendet:MAHN_GESENDET[r.re] };
+});
+function mahnStatus(m){ return m.gesendet===3 ? 'Eskaliert, Inkasso wird geprüft' : MAHN_STUFEN[m.gesendet].name+' gesendet'; }
 
 var PAYABLES = [
   { lieferant:'Lieferant A (IT und Cloud)',    re:'ER-5510', betrag:28400, faellig:12,  status:'geplant' },
@@ -990,14 +998,13 @@ function showTab(id){
   if (tabs) tabs.scrollIntoView({block:'start'});
 }
 
-/* Reihenfolge zwingend: Zahlungserinnerung geht immer automatisch zuerst raus (siehe Fußnote),
-   "Mahnung senden" ist daher nur der nächste Schritt danach — nie ein direkter Sprung. */
+/* Immer nur die nächste Stufe der Kaskade, und erst wenn ihre Tage erreicht sind. */
 window.ksfdMahnungSenden = function(idx, btn){
-  var row = MAHNWESEN[idx];
-  var next = row.status==='1. Mahnung fällig' ? '2. Mahnung / Inkasso prüfen' : '1. Mahnung fällig';
-  var ok = window.confirm('Demo-Aktion: "'+next+'" für '+row.kunde+' ('+row.re+', '+eur(row.betrag)+') bestätigen?\n\nHinweis: Dies ist eine reine Vorschau-Interaktion, es wird nichts wirklich versendet.');
+  var row = MAHNWESEN[idx], next = MAHN_STUFEN[row.gesendet+1];
+  if (!next || row.tage<next.ab) return;
+  var ok = window.confirm('Demo-Aktion: "'+next.name+'" für '+row.kunde+' ('+row.re+', '+eur(row.betrag)+') bestätigen?\n\nHinweis: Dies ist eine reine Vorschau-Interaktion, es wird nichts wirklich versendet.');
   if (!ok) return;
-  row.status = next;
+  row.gesendet++;
   renderTab_ford();
 };
 
@@ -1018,7 +1025,7 @@ function renderTab_uebersicht(){
   html += kpiCard('Cash-Runway', '<span class="'+statusClass(statusByThreshold(RUNWAY_MONTHS,12,6,true))+'">'+RUNWAY_MONTHS.toLocaleString('de-DE',{maximumFractionDigits:1})+' Monate</span>', 'bei aktueller Burn Rate');
   html += '</div>';
 
-  html += '<div class="ksfd-h2">Hochrechnung '+FY_LABEL+' (Run-Rate)</div>';
+  html += '<div class="ksfd-h2">Hochrechnung '+FY_LABEL+' (Ist + Erwartung)</div>';
   html += '<div class="ksfd-grid ksfd-dark">';
   html += kpiCard('Umsatz', eur(full.revenue));
   html += kpiCard('Rohertrag', eur(full.rohertrag), pct(full.rohertrag/full.revenue*100)+' Marge');
@@ -1161,8 +1168,8 @@ function renderTab_profit(){
   html += kpiCard('Gesamtumsatz', eur(c.revenue));
   html += kpiCard('Rohertrag', eur(c.rohertrag), pct(c.rohertrag/c.revenue*100)+' Marge');
   html += kpiCard('EBITDA', eur(c.ebitda), pct(c.ebitda/c.revenue*100)+' Marge');
-  html += kpiCard('Personalkostenquote', pct(TOTAL_PERSONAL/TOTAL_REVENUE*100));
-  html += kpiCard('Fixkostenquote (Opex)', pct(TOTAL_OVERHEAD/TOTAL_REVENUE*100));
+  html += kpiCard('Personalkostenquote', pct(c.personal/c.revenue*100), 'vom Umsatz');
+  html += kpiCard('Overhead-Quote', pct(c.overhead/c.revenue*100), 'vom Umsatz, ohne Personal');
   html += '</div>';
 
   html += '<div class="ksfd-h2">Block A — Produktübersicht: Umsatz, Stückzahl &amp; Preis</div>';
@@ -1280,12 +1287,15 @@ function renderTab_ford(){
     '<th data-key="kunde">Kunde</th><th data-key="re">Rechnung</th><th data-key="betrag" data-type="num">Betrag</th>'+
     '<th data-key="tage" data-type="num">Tage überfällig</th><th data-key="status">Status</th><th>Aktion</th></tr></thead><tbody>';
   MAHNWESEN.forEach(function(m,i){
-    var pillClass = m.status.indexOf('Mahnung')>=0 ? 'bad' : 'ok';
-    var btnLabel = m.status==='1. Mahnung fällig' ? '2. Mahnung senden' : '1. Mahnung senden';
-    html += '<tr data-sort data-kunde="'+m.kunde+'" data-re="'+m.re+'" data-betrag="'+m.betrag+'" data-tage="'+m.tage+'" data-status="'+m.status+'">'+
+    var status = mahnStatus(m), next = MAHN_STUFEN[m.gesendet+1];
+    var pillClass = m.gesendet>0 ? 'bad' : 'ok';
+    var aktion = !next ? '—' : (m.tage>=next.ab
+      ? '<button class="ksfd-btn" onclick="ksfdMahnungSenden('+i+',this)">'+(m.gesendet===2 ? 'Eskalation freigeben' : next.name+' senden')+'</button>'
+      : next.name+' in '+(next.ab-m.tage)+' Tagen');
+    html += '<tr data-sort data-kunde="'+m.kunde+'" data-re="'+m.re+'" data-betrag="'+m.betrag+'" data-tage="'+m.tage+'" data-status="'+status+'">'+
       '<td>'+m.kunde+'</td><td>'+m.re+'</td><td>'+eur(m.betrag)+'</td><td>'+m.tage+'</td>'+
-      '<td><span class="ksfd-pill '+pillClass+'">'+m.status+'</span></td>'+
-      '<td><button class="ksfd-btn" onclick="ksfdMahnungSenden('+i+',this)">'+btnLabel+'</button></td></tr>';
+      '<td><span class="ksfd-pill '+pillClass+'">'+status+'</span></td>'+
+      '<td>'+aktion+'</td></tr>';
   });
   html += '</tbody></table></div>';
 
@@ -1440,7 +1450,7 @@ function renderTab_liquiditaet(){
   html += '<div class="ksfd-h2">Burn Rate &amp; Runway</div>';
   html += '<div class="ksfd-grid">';
   html += kpiCard('Net Burn Rate', '<span class="ksfd-bad">'+eur(AVG_BURN)+' /Monat</span>', 'Ø der noch offenen Monate');
-  html += kpiCard('Rechnerische Reichweite', '<span class="ksfd-bad">'+RUNWAY_MONTHS.toLocaleString('de-DE',{maximumFractionDigits:1})+' Monate</span>', 'ohne Neugeschäft und ohne Gegenmaßnahmen');
+  html += kpiCard('Rechnerische Reichweite', '<span class="ksfd-bad">'+RUNWAY_MONTHS.toLocaleString('de-DE',{maximumFractionDigits:1})+' Monate</span>', 'bei Umsatz laut Hochrechnung, ohne Gegenmaßnahmen');
   html += kpiCard('Geld bei Kunden statt auf der Bank', '<span class="ksfd-bad">'+eur(TOTAL_RECEIVABLES-FREE_LIQUIDITY)+'</span>', 'offene Forderungen minus Kontostand');
   html += '</div>';
   html += '<div class="ksfd-charts-row">';
@@ -1533,7 +1543,7 @@ function renderTab_personal(){
     ['text','text','text','num','num','num','num','num','num','num'],
     ['Summe / Ø','—','—','—','—', eur(EMPLOYEES.reduce(function(s,e){return s+e.agbrutto;},0))+' /Monat','—', eur1(avgCostPerHour), '—', num(totalUrlaubOffen)+' Tage']
   );
-  html += '<div class="ksfd-blockintro">Resturlaub ≥ 15 Tage ist amber markiert (Übertrag-/Verfallsrisiko zum Jahresende).</div>';
+  html += '<div class="ksfd-blockintro">Monatswerte sind Jahreswerte ÷ 12, das 13. und 14. Gehalt ist also anteilig drin. Resturlaub ≥ 15 Tage ist amber markiert (Übertrag-/Verfallsrisiko zum Jahresende).</div>';
 
   html += '<div class="ksfd-charts-row">';
   html += chartCard('Personalkosten-Anteil je Geschäftsbereich', hbarList(Object.keys(byBereich).map(function(k,i){
@@ -1558,7 +1568,7 @@ var PNL_ROWS = [
   { key:'marketing', label:'Marketing', neg:true },
   { key:'it',        label:'IT & Tools', neg:true },
   { key:'sonstiges', label:'Sonstiges', neg:true },
-  { key:'ebit',      label:'EBIT', bold:true }
+  { key:'ebit',      label:'EBITDA', bold:true }
 ];
 
 function pnlDeltaClass(row, abw){
