@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beispiel GmbH — Warenlager (Vorschau)</title>
+<!-- Vorschau mit erfundenen Daten. Keine Verbindung zu Lieferanten, es wird nichts bestellt.
+     Original: "Warenlager preview\warenlager.html", ausgelieferte Kopie: demo-hosting\warenlager.html
+     Selbsttest: Seite mit #dev am Ende der Adresse öffnen. -->
+<style>
+  .kslg-root, .kslg-root * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { background:#E0DDD8; margin:0; }
+  .kslg-root { font-family:Inter,"Helvetica Neue",Arial,sans-serif; background:#E0DDD8; color:#331613; padding-bottom:34px; -webkit-font-smoothing:antialiased; }
+  .kslg-hero { background:radial-gradient(ellipse 70% 95% at 100% 116%, #EA591E 0%, #8B2E10 34%, #331613 70%); color:#E0DDD8; padding:26px 40px 22px; }
+  .kslg-hero h1 { font-size:22px; font-weight:700; letter-spacing:-.01em; }
+  .kslg-hero p { font-size:13px; opacity:.88; margin-top:5px; line-height:1.5; max-width:62em; }
+
+  .kslg-bar { display:flex; align-items:center; gap:10px 14px; flex-wrap:wrap; background:#F3F1EC; border-bottom:1px solid rgba(51,22,19,.12); padding:11px 40px; }
+  .kslg-tag { font-size:14px; font-weight:700; font-variant-numeric:tabular-nums; margin-left:auto; }
+  .kslg-btn { font:700 13px/1.2 inherit; font-family:inherit; border:1px solid #331613; background:#331613; color:#fff; padding:10px 15px; border-radius:8px; cursor:pointer; }
+  .kslg-btn:hover { background:#4a221d; }
+  .kslg-btn.sec { background:#fff; color:#331613; border-color:rgba(51,22,19,.25); }
+  .kslg-btn.sec:hover { background:#F8F6F2; }
+  .kslg-btn.acc { background:#C2440F; border-color:#C2440F; }
+  .kslg-btn.acc:hover { background:#a93a0c; }
+  .kslg-root :focus-visible { outline:3px solid #EA591E; outline-offset:2px; }
+
+  /* Verknüpfte Lieferanten */
+  .kslg-verb { background:#fff; border-bottom:1px solid rgba(51,22,19,.12); padding:14px 40px 15px; }
+  .kslg-verb-kopf { display:flex; gap:4px 12px; align-items:baseline; flex-wrap:wrap; margin-bottom:10px; }
+  .kslg-verb-kopf h2 { font-size:14px; font-weight:700; }
+  .kslg-verb-kopf span { font-size:12.5px; color:#6b5a53; }
+  .kslg-verb-liste { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; list-style:none; }
+  .kslg-verb-liste li { border:1px solid rgba(51,22,19,.16); border-radius:10px; padding:10px 13px; transition:border-color .3s, background .3s; }
+  .kslg-verb-liste li.aktiv { border-color:#EA591E; background:#FDF4EF; }
+  .kslg-verb-liste b { font-size:14px; }
+  .kslg-verb-liste .art { font-size:12.5px; color:#6b5a53; margin-left:6px; }
+  .kslg-verb-liste .st { display:flex; align-items:center; gap:7px; font-size:12.5px; font-weight:600; color:#2E6B45; margin-top:4px; }
+  .kslg-verb-liste .st::before { content:""; width:8px; height:8px; border-radius:50%; background:currentColor; flex:none; }
+  .kslg-verb-liste .aktiv .st { color:#A93A0C; }
+
+  .kslg-wrap { padding:22px 40px 0; }
+  .kslg-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:22px; }
+  .kslg-box { background:#fff; border:1px solid rgba(51,22,19,.12); border-radius:12px; padding:15px 16px; }
+  .kslg-kpis .lbl { font-size:12.5px; color:#6b5a53; }
+  .kslg-kpis .val { font-size:22px; font-weight:700; margin-top:4px; font-variant-numeric:tabular-nums; }
+  .kslg-kpis .val.bad { color:#B3261E; }
+
+  .kslg-grid { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); gap:22px; align-items:start; }
+  .kslg-grid > * { min-width:0; }
+  .kslg-h2 { font-size:16px; font-weight:700; margin:0 0 10px; }
+  .kslg-sek + .kslg-sek { margin-top:22px; }
+
+  .kslg-art { padding:13px 0; border-top:1px solid rgba(51,22,19,.1); }
+  .kslg-art:first-child { border-top:0; padding-top:0; }
+  .kslg-art:last-child { padding-bottom:0; }
+  .kslg-art-kopf { display:flex; gap:4px 12px; align-items:baseline; flex-wrap:wrap; }
+  .kslg-art-name { font-size:15px; font-weight:700; }
+  .kslg-art-menge { font-size:13px; color:#6b5a53; font-variant-numeric:tabular-nums; }
+  .kslg-status { margin-left:auto; font-size:12.5px; font-weight:700; }
+  .kslg-status.ok { color:#2E6B45; } .kslg-status.warn { color:#9A5210; } .kslg-status.bad { color:#B3261E; }
+  .kslg-balken { position:relative; height:16px; background:#EEEAE3; border-radius:5px; margin:9px 0 8px; }
+  .kslg-balken i { display:block; height:100%; border-radius:5px; background:#3F7D58; transition:width .5s ease; }
+  .kslg-balken i.warn { background:#D9822B; } .kslg-balken i.bad { background:#B3261E; }
+  .kslg-balken b { position:absolute; top:-3px; bottom:-3px; width:2px; background:#331613; }
+  .kslg-art-fuss { display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:12.5px; color:#6b5a53; }
+  .kslg-klein { font:600 12.5px/1.2 inherit; font-family:inherit; background:none; border:1px solid rgba(51,22,19,.25); color:#331613; border-radius:7px; padding:7px 10px; cursor:pointer; white-space:nowrap; }
+  .kslg-klein:hover { border-color:#C2440F; color:#C2440F; }
+
+  /* Sendungsverfolgung */
+  .kslg-send { padding:14px 0; border-top:1px solid rgba(51,22,19,.1); }
+  .kslg-send:first-child { border-top:0; padding-top:0; }
+  .kslg-send:last-child { padding-bottom:0; }
+  .kslg-send-kopf { display:flex; gap:3px 12px; align-items:baseline; flex-wrap:wrap; font-size:14px; }
+  .kslg-send-kopf .wann { margin-left:auto; font-weight:700; color:#A93A0C; }
+  .kslg-send.da .wann { color:#2E6B45; }
+  .kslg-send-info { font-size:12.5px; color:#6b5a53; margin-top:3px; line-height:1.45; }
+  .kslg-weg { display:grid; grid-template-columns:repeat(4,1fr); list-style:none; margin-top:11px; }
+  .kslg-weg li { position:relative; padding-top:19px; font-size:12.5px; color:#6b5a53; }
+  .kslg-weg li::before { content:""; position:absolute; top:5px; left:0; right:0; height:3px; background:#E3DDD3; }
+  .kslg-weg li::after { content:""; position:absolute; top:0; left:0; width:13px; height:13px; border-radius:50%; background:#E3DDD3; }
+  .kslg-weg li:last-child::before { display:none; }
+  .kslg-weg li.ok::before, .kslg-weg li.ok::after { background:#3F7D58; }
+  .kslg-weg li.jetzt::after { background:#EA591E; }
+  .kslg-weg li.jetzt { color:#331613; font-weight:700; }
+  .kslg-send.da .kslg-weg li.jetzt::after { background:#3F7D58; }
+
+  .kslg-frei { border:2px solid #EA591E; }
+  .kslg-frei + .kslg-frei { margin-top:10px; }
+  .kslg-frei h3 { font-size:15px; margin-bottom:5px; }
+  .kslg-frei p { font-size:13.5px; line-height:1.5; color:#4d3a34; }
+  .kslg-frei .kn { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .kslg-leer { font-size:13.5px; color:#6b5a53; line-height:1.5; }
+
+  .kslg-regel label { display:flex; justify-content:space-between; gap:10px; font-size:14px; font-weight:600; align-items:center; }
+  .kslg-regel input[type=range] { width:100%; accent-color:#EA591E; margin:10px 0 4px; height:24px; }
+  .kslg-regel input[type=checkbox] { width:20px; height:20px; accent-color:#EA591E; flex:none; }
+  .kslg-regel small { display:block; font-size:12.5px; color:#6b5a53; line-height:1.5; }
+  .kslg-regel hr { border:0; border-top:1px solid rgba(51,22,19,.1); margin:13px 0; }
+
+  .kslg-log { list-style:none; }
+  .kslg-log li { display:grid; grid-template-columns:46px 1fr; gap:8px; font-size:13px; line-height:1.45; padding:7px 0; border-top:1px solid rgba(51,22,19,.08); }
+  .kslg-log li:first-child { border-top:0; padding-top:0; }
+  .kslg-log time { color:#6b5a53; font-variant-numeric:tabular-nums; }
+
+  .kslg-tab { width:100%; border-collapse:collapse; font-size:13.5px; }
+  .kslg-tab th { text-align:left; font-size:12.5px; color:#6b5a53; font-weight:600; padding:0 8px 7px 0; }
+  .kslg-tab td { padding:8px 8px 8px 0; border-top:1px solid rgba(51,22,19,.1); }
+  .kslg-tab .r { text-align:right; font-variant-numeric:tabular-nums; }
+  .kslg-tab th:last-child, .kslg-tab td:last-child { padding-right:0; }
+  #kslg-dev { white-space:pre-wrap; font:12px/1.6 monospace; padding:14px 40px; }
+
+  @media (max-width:860px) {
+    .kslg-hero, .kslg-bar { padding-left:18px; padding-right:18px; }
+    .kslg-wrap { padding:18px 18px 0; }
+    .kslg-verb { padding-left:18px; padding-right:18px; }
+    .kslg-verb-liste { grid-template-columns:minmax(0,1fr); gap:7px; }
+    .kslg-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .kslg-grid { grid-template-columns:minmax(0,1fr); }
+    /* Am Handy zuerst die Freigabe, sonst wartet die Simulation ausserhalb des Bildes. */
+    .kslg-rechts { order:-1; }
+    .kslg-tag { margin-left:0; }
+    .hide-sm { display:none; }
+  }
+  @media (prefers-reduced-motion:reduce) { .kslg-balken i { transition:none; } }
+</style>
+</head>
+<body>
+<div class="kslg-root">
+  <header class="kslg-hero">
+    <h1>Warenlager der Beispiel GmbH</h1>
+    <p>Der Bestand sinkt, die Bestellung entsteht von selbst. Kleine Beträge gehen direkt raus, größere gibst du mit einem Klick frei. Vorschau mit erfundenen Daten, es wird nichts bestellt.</p>
+  </header>
+
+  <section class="kslg-verb" aria-label="Verknüpfte Lieferanten">
+    <div class="kslg-verb-kopf"><h2>Verknüpft mit</h2><span>In dieser Vorschau simuliert, es besteht keine echte Verbindung.</span></div>
+    <ul class="kslg-verb-liste" id="kslg-verb"></ul>
+  </section>
+
+  <div class="kslg-bar">
+    <button class="kslg-btn" id="kslg-play" type="button">Pause</button>
+    <button class="kslg-btn sec" id="kslg-tagvor" type="button">Einen Tag weiter</button>
+    <button class="kslg-btn sec" id="kslg-reset" type="button">Neu starten</button>
+    <span class="kslg-tag" id="kslg-datum"></span>
+  </div>
+
+  <main class="kslg-wrap">
+    <div class="kslg-kpis" id="kslg-kpis"></div>
+    <div class="kslg-grid">
+      <div>
+        <section class="kslg-sek"><h2 class="kslg-h2">Bestand</h2><div class="kslg-box" id="kslg-artikel"></div></section>
+        <section class="kslg-sek"><h2 class="kslg-h2">Lieferungen verfolgen</h2><div class="kslg-box" id="kslg-sendungen"></div></section>
+        <section class="kslg-sek"><h2 class="kslg-h2">Rechnungen in der Buchhaltung</h2><div class="kslg-box" id="kslg-rechnungen"></div></section>
+      </div>
+      <div class="kslg-rechts">
+        <section class="kslg-sek"><h2 class="kslg-h2">Deine Freigabe</h2><div id="kslg-freigaben" aria-live="polite"></div></section>
+        <section class="kslg-sek"><h2 class="kslg-h2">Regeln</h2>
+          <div class="kslg-box kslg-regel">
+            <label>Automatisch nachbestellen <input type="checkbox" id="kslg-auto" checked></label>
+            <small>Schalte es aus und schau, was mit dem Lager passiert.</small>
+            <hr>
+            <label for="kslg-limit"><span>Ohne Freigabe bis</span><span id="kslg-limit-txt"></span></label>
+            <input type="range" id="kslg-limit" min="0" max="500" step="50" value="250">
+            <small>Alles darüber wartet auf dich.</small>
+          </div>
+        </section>
+        <section class="kslg-sek"><h2 class="kslg-h2">Was gerade passiert</h2><div class="kslg-box"><ul class="kslg-log" id="kslg-log"></ul></div></section>
+      </div>
+    </div>
+  </main>
+  <div id="kslg-dev" hidden></div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+
+/* Verbrauch je Tag ist fix (kein Zufall): Ø-Wert mal Tagesmuster, Rest wird mitgenommen.
+   Mindestbestand = Verbrauch während der Lieferzeit plus drei Tage Reserve. */
+var MUSTER = [1.0, 1.2, 0.8, 1.1, 0.9, 1.3, 0.7];
+var ARTIKEL = [
+  { id:'karton',  name:'Versandkartons',   einheit:'Stk',     proTag:28, max:400, start:205, preis:0.85, lieferzeit:3, lieferant:'Amazon Business' },
+  { id:'etikett', name:'Etikettenrollen',  einheit:'Rollen',  proTag:3,  max:40,  start:18,  preis:6.50, lieferzeit:2, lieferant:'Großhandel B' },
+  { id:'kaffee',  name:'Kaffeebohnen',     einheit:'kg',      proTag:2,  max:26,  start:21,  preis:18.0, lieferzeit:2, lieferant:'Rösterei C' },
+  { id:'papier',  name:'Druckerpapier',    einheit:'Pakete',  proTag:2,  max:30,  start:26,  preis:5.90, lieferzeit:3, lieferant:'Großhandel B' },
+  { id:'klebe',   name:'Klebeband',        einheit:'Rollen',  proTag:4,  max:60,  start:44,  preis:2.40, lieferzeit:2, lieferant:'Amazon Business' }
+];
+/* Verknüpfungen oben. Amazon ist nur ein Beispiel dafür, was sich anbinden lässt. */
+var VERBINDUNGEN = [
+  { name:'Amazon Business', art:'über API' },
+  { name:'Großhandel B',    art:'über Shop-Schnittstelle' },
+  { name:'Rösterei C',      art:'Bestellung per E-Mail' }
+];
+var TAKT = 1700;   /* ms je simuliertem Tag */
+var S, timer = null, laeuft = false;
+
+function mindest(a){ return a.proTag * (a.lieferzeit + 3); }
+function cent(menge, a){ return Math.round(menge * a.preis * 100); }
+var FMT = new Intl.NumberFormat('de-AT', { style:'currency', currency:'EUR' });
+function eur(c){ return FMT.format(c / 100); }
+function eur0(c){ return Math.round(c / 100).toLocaleString('de-DE') + ' €'; }
+function zwei(n){ return (n < 10 ? '0' : '') + n; }
+function datum(tag){ var j = S.heute; return new Date(j.getFullYear(), j.getMonth(), j.getDate() + tag); }
+function kurz(tag){ var d = datum(tag); return zwei(d.getDate()) + '.' + zwei(d.getMonth() + 1) + '.'; }
+var WT = ['So','Mo','Di','Mi','Do','Fr','Sa'];
+function lang(tag){ var d = datum(tag); return WT[d.getDay()] + ', ' + kurz(tag) + d.getFullYear(); }
+
+function neu(){
+  S = { heute:new Date(), tag:0, bestellNr:1, erNr:6101, bestellungen:[], rechnungen:[], log:[], auto:true, limit:25000, fehlTage:0,
+    artikel:ARTIKEL.map(function(a){ return { a:a, bestand:a.start, rest:0, ruhtBis:0, leer:false }; }) };
+  log('Start: Das System überwacht ' + ARTIKEL.length + ' Artikel.');
+}
+function log(t){ S.log.unshift({ tag:S.tag, t:t }); S.log.length = Math.min(S.log.length, 7); }
+function offeneBestellung(p){ return S.bestellungen.filter(function(b){ return b.p === p && b.status !== 'fertig'; })[0]; }
+function wartend(){ return S.bestellungen.filter(function(b){ return b.status === 'wartet'; }); }
+
+function absenden(b, wer){
+  b.status = 'unterwegs'; b.bestellt = S.tag; b.ankunft = S.tag + b.p.a.lieferzeit;
+  log(wer + ': ' + b.menge + ' ' + b.p.a.einheit + ' ' + b.p.a.name + ' bei ' + b.p.a.lieferant + ' bestellt (' + eur(b.cent) + ').');
+}
+/* Prüft jeden Artikel gegen den Mindestbestand. Je Artikel nur eine offene Bestellung. */
+function pruefen(){
+  if (!S.auto) return;
+  S.artikel.forEach(function(p){
+    if (p.bestand > mindest(p.a) || offeneBestellung(p) || S.tag < p.ruhtBis) return;
+    var menge = p.a.max - p.bestand;
+    var b = { nr:S.bestellNr++, p:p, menge:menge, cent:cent(menge, p.a), status:'wartet', ankunft:null };
+    S.bestellungen.push(b);
+    if (b.cent <= S.limit) absenden(b, 'Automatisch');
+    else log(p.a.name + ': Bestellung über ' + eur(b.cent) + ' wartet auf deine Freigabe.');
+  });
+}
+/* Wo steht die Lieferung? 0 Bestellt, 1 Versendet, 2 In Zustellung (Tag vor Ankunft), 3 Geliefert */
+var SCHRITTE = ['Bestellt','Versendet','In Zustellung','Geliefert'];
+function schritt(b){
+  if (b.ankunft <= S.tag) return 3;
+  if (S.tag === b.bestellt) return 0;
+  return b.ankunft - S.tag === 1 ? 2 : 1;
+}
+/* Alles, was unterwegs ist, plus was heute angekommen ist. */
+function sendungen(){
+  return S.bestellungen.filter(function(b){ return b.status === 'unterwegs' || (b.status === 'fertig' && b.ankunft === S.tag); })
+    .sort(function(x, y){ return x.ankunft - y.ankunft || x.nr - y.nr; });
+}
+function tage(n){ return n === 1 ? '1 Tag' : n + ' Tage'; }
+function liefern(){
+  S.bestellungen.forEach(function(b){
+    if (b.status !== 'unterwegs' || b.ankunft > S.tag) return;
+    b.status = 'fertig'; b.p.bestand = Math.min(b.p.a.max, b.p.bestand + b.menge); b.p.leer = false;
+    S.rechnungen.unshift({ nr:'ER-' + S.erNr++, tag:S.tag, lieferant:b.p.a.lieferant, was:b.p.a.name, cent:b.cent });
+    log('Lieferung da: ' + b.menge + ' ' + b.p.a.einheit + ' ' + b.p.a.name + '. Rechnung ist in der Buchhaltung.');
+  });
+}
+function tagWeiter(){
+  S.tag++;
+  liefern();
+  S.artikel.forEach(function(p, i){
+    var soll = p.a.proTag * MUSTER[(S.tag + i) % 7] + p.rest;
+    var weg = Math.floor(soll + 1e-9); p.rest = soll - weg;
+    if (weg > p.bestand) S.fehlTage++;
+    p.bestand = Math.max(0, p.bestand - weg);
+    if (p.bestand === 0 && !p.leer){ p.leer = true; log(p.a.name + ' ist aus.'); }
+  });
+  pruefen();
+}
+
+function render(){
+  $('kslg-datum').textContent = lang(S.tag);
+  $('kslg-verb').innerHTML = VERBINDUNGEN.map(function(v){
+    var o = S.bestellungen.filter(function(b){ return b.p.a.lieferant === v.name && b.status !== 'fertig'; });
+    var u = o.filter(function(b){ return b.status === 'unterwegs'; }).sort(function(x, y){ return x.ankunft - y.ankunft; });
+    var st = u.length ? 'Bestellung gesendet, Lieferung am ' + kurz(u[0].ankunft) : (o.length ? 'Bestellung wartet auf deine Freigabe' : 'Verbunden');
+    return '<li class="' + (o.length ? 'aktiv' : '') + '"><b>' + v.name + '</b><span class="art">' + v.art + '</span><div class="st">' + st + '</div></li>';
+  }).join('');
+  var wert = 0, knapp = 0;
+  S.artikel.forEach(function(p){ wert += cent(p.bestand, p.a); if (p.bestand <= mindest(p.a)) knapp++; });
+  var unterwegs = S.bestellungen.filter(function(b){ return b.status === 'unterwegs'; }).length;
+  $('kslg-kpis').innerHTML = [
+    ['Lagerwert', eur0(wert), ''], ['Unter Mindestbestand', knapp + ' von ' + S.artikel.length, ''],
+    ['Lieferungen unterwegs', unterwegs, ''], ['Fehltage im Lager', S.fehlTage, S.fehlTage ? 'bad' : '']
+  ].map(function(k){ return '<div class="kslg-box"><div class="lbl">' + k[0] + '</div><div class="val ' + k[2] + '">' + k[1] + '</div></div>'; }).join('');
+
+  $('kslg-artikel').innerHTML = S.artikel.map(function(p, i){
+    var a = p.a, m = mindest(a), b = offeneBestellung(p);
+    var kl = p.bestand === 0 ? 'bad' : (p.bestand <= m ? 'warn' : 'ok');
+    var st = p.bestand === 0 ? 'Ausverkauft' : (kl === 'warn' ? 'Wird knapp' : 'Genug da');
+    if (b) st += b.status === 'wartet' ? ', wartet auf Freigabe' : ', Lieferung am ' + kurz(b.ankunft);
+    return '<div class="kslg-art"><div class="kslg-art-kopf"><span class="kslg-art-name">' + a.name + '</span>'
+      + '<span class="kslg-art-menge">' + p.bestand + ' von ' + a.max + ' ' + a.einheit + '</span>'
+      + '<span class="kslg-status ' + kl + '">' + st + '</span></div>'
+      + '<div class="kslg-balken"><i class="' + kl + '" style="width:' + (p.bestand / a.max * 100).toFixed(1) + '%"></i><b style="left:' + (m / a.max * 100).toFixed(1) + '%"></b></div>'
+      + '<div class="kslg-art-fuss"><span>Mindestbestand ' + m + ', reicht noch ca. ' + Math.floor(p.bestand / a.proTag) + ' Tage</span>'
+      + '<button type="button" class="kslg-klein" data-gross="' + i + '" aria-label="Großen Verbrauch bei ' + a.name + ' auslösen">Großer Verbrauch</button></div></div>';
+  }).join('');
+
+  var se = sendungen();
+  $('kslg-sendungen').innerHTML = se.length ? se.map(function(b){
+    var s = schritt(b), a = b.p.a, rest = b.ankunft - S.tag, reicht = Math.floor(b.p.bestand / a.proTag);
+    var wann = s === 3 ? 'Heute angekommen' : 'Kommt ' + (rest === 1 ? 'morgen' : 'in ' + rest + ' Tagen') + ', ' + lang(b.ankunft).slice(0, 10);
+    var info = s === 3 ? 'Eingelagert, Rechnung ist in der Buchhaltung.' : (b.p.bestand === 0 ? 'Bestand ist bis dahin aus.' : 'Bestand reicht noch ca. ' + tage(reicht) + '.');
+    return '<div class="kslg-send' + (s === 3 ? ' da' : '') + '"><div class="kslg-send-kopf"><b>' + b.menge + ' ' + a.einheit + ' ' + a.name + '</b><span class="wann">' + wann + '</span></div>'
+      + '<div class="kslg-send-info">' + a.lieferant + ', Sendung DEMO-' + (4000 + b.nr) + '. ' + info + '</div>'
+      + '<ol class="kslg-weg">' + SCHRITTE.map(function(n, i){ return '<li class="' + (i < s ? 'ok' : (i === s ? 'jetzt' : '')) + '"' + (i === s ? ' aria-current="step"' : '') + '>' + n + '</li>'; }).join('') + '</ol></div>';
+  }).join('') : '<p class="kslg-leer">Gerade ist nichts unterwegs. Sobald bestellt ist, siehst du hier, wo die Ware ist und wann sie ankommt.</p>';
+
+  var w = wartend();
+  $('kslg-freigaben').innerHTML = w.length ? w.map(function(b){
+    return '<div class="kslg-box kslg-frei"><h3>' + b.menge + ' ' + b.p.a.einheit + ' ' + b.p.a.name + ' für ' + eur(b.cent) + '</h3>'
+      + '<p>Es sind noch ' + b.p.bestand + ' da, das reicht ca. ' + Math.floor(b.p.bestand / b.p.a.proTag) + ' Tage. ' + b.p.a.lieferant + ' liefert in ' + b.p.a.lieferzeit + ' Tagen.</p>'
+      + '<div class="kn"><button type="button" class="kslg-btn acc" data-ja="' + b.nr + '">Freigeben</button>'
+      + '<button type="button" class="kslg-btn sec" data-nein="' + b.nr + '">Später</button></div></div>';
+  }).join('') : '<div class="kslg-box kslg-leer">Gerade nichts zu tun. Sobald eine Bestellung über deinem Limit liegt, hält die Simulation an und fragt dich hier.</div>';
+
+  $('kslg-log').innerHTML = S.log.map(function(l){ return '<li><time>' + kurz(l.tag) + '</time><span>' + l.t + '</span></li>'; }).join('');
+  $('kslg-rechnungen').innerHTML = S.rechnungen.length
+    ? '<table class="kslg-tab"><thead><tr><th>Nummer</th><th class="hide-sm">Datum</th><th>Artikel</th><th class="hide-sm">Lieferant</th><th class="r">Betrag</th></tr></thead><tbody>'
+      + S.rechnungen.slice(0, 5).map(function(r){ return '<tr><td>' + r.nr + '</td><td class="hide-sm">' + kurz(r.tag) + '</td><td>' + r.was + '</td><td class="hide-sm">' + r.lieferant + '</td><td class="r">' + eur(r.cent) + '</td></tr>'; }).join('') + '</tbody></table>'
+    : '<p class="kslg-leer">Noch keine. Mit der ersten Lieferung kommt die Rechnung automatisch hierher.</p>';
+  $('kslg-limit-txt').textContent = eur0(S.limit);
+  $('kslg-auto').checked = S.auto; $('kslg-limit').value = S.limit / 100; $('kslg-limit').disabled = !S.auto;
+  $('kslg-play').textContent = laeuft ? (w.length ? 'Wartet auf Freigabe' : 'Pause') : 'Weiterlaufen lassen';
+}
+
+/* Solange eine Freigabe offen ist, steht die Zeit: so verpasst niemand den wichtigen Moment. */
+function takt(){ if (!laeuft || wartend().length || document.hidden) return; tagWeiter(); render(); }
+function spielen(an){ laeuft = an; if (timer) clearInterval(timer); timer = an ? setInterval(takt, TAKT) : null; render(); }
+function finde(nr){ return S.bestellungen.filter(function(b){ return b.nr === +nr; })[0]; }
+
+document.querySelector('.kslg-root').addEventListener('click', function(e){
+  var t = e.target.closest('button'); if (!t) return;
+  var b;
+  if (t.dataset.ja){ b = finde(t.dataset.ja); if (b && b.status === 'wartet') absenden(b, 'Von dir freigegeben'); render(); $('kslg-play').focus({ preventScroll:true }); }
+  else if (t.dataset.nein){ b = finde(t.dataset.nein); if (b && b.status === 'wartet'){ b.status = 'fertig'; b.p.ruhtBis = S.tag + 2; log(b.p.a.name + ': verschoben, das System fragt in 2 Tagen wieder.'); } render(); $('kslg-play').focus({ preventScroll:true }); }
+  else if (t.dataset.gross){
+    var p = S.artikel[+t.dataset.gross], weg = Math.min(p.bestand, Math.round(p.a.max * 0.4));
+    p.bestand -= weg; log('Großer Verbrauch: ' + weg + ' ' + p.a.einheit + ' ' + p.a.name + ' auf einmal weg.');
+    if (p.bestand === 0 && !p.leer){ p.leer = true; log(p.a.name + ' ist aus.'); }
+    pruefen(); render();
+    var g = document.querySelector('[data-gross="' + t.dataset.gross + '"]'); if (g) g.focus({ preventScroll:true });
+  }
+});
+$('kslg-play').addEventListener('click', function(){ spielen(!laeuft); });
+$('kslg-tagvor').addEventListener('click', function(){ laeuft = false; spielen(false); tagWeiter(); render(); });
+$('kslg-reset').addEventListener('click', function(){ neu(); spielen(true); });
+$('kslg-auto').addEventListener('change', function(){
+  S.auto = this.checked;
+  if (!S.auto) wartend().forEach(function(b){ b.status = 'fertig'; });   /* offene Fragen verfallen */
+  log(S.auto ? 'Automatisches Nachbestellen ist an.' : 'Automatisches Nachbestellen ist aus.'); pruefen(); render();
+});
+$('kslg-limit').addEventListener('input', function(){
+  S.limit = +this.value * 100;
+  wartend().forEach(function(b){ if (b.cent <= S.limit) absenden(b, 'Automatisch'); }); render();
+});
+
+/* Höhe an die Elternseite melden (Format wie in den anderen Demos). */
+var letzte = 0;
+function melden(){
+  if (window.parent === window) return;
+  var h = Math.ceil(document.documentElement.getBoundingClientRect().height);
+  if (Math.abs(h - letzte) < 8) return; letzte = h;
+  window.parent.postMessage({ typ:'kslg-hoehe', hoehe:h }, '*');
+}
+if (window.ResizeObserver) new ResizeObserver(melden).observe(document.documentElement);
+window.addEventListener('load', melden); window.addEventListener('resize', melden);
+
+/* Selbsttest: 400 Tage mit sofortiger Freigabe, danach 60 Tage ohne Automatik. */
+function selbsttest(){
+  var out = [], ok, i;
+  function chk(n, w, d){ out.push((w ? '✓ ' : '✗ ') + n + (d ? '  →  ' + d : '')); }
+  neu(); ok = true; var weg = true, doppelt = false, frei = 0, auto = 0;
+  for (i = 0; i < 400; i++){
+    tagWeiter();
+    wartend().forEach(function(b){ frei++; absenden(b, 'Test'); });
+    sendungen().forEach(function(b){ var s = schritt(b); if (s < (b.gesehen || 0) || (s === 3) !== (b.status === 'fertig')) weg = false; b.gesehen = s; });
+    S.artikel.forEach(function(p){
+      if (p.bestand < 0 || p.bestand > p.a.max || p.bestand % 1) ok = false;
+      if (S.bestellungen.filter(function(b){ return b.p === p && b.status !== 'fertig'; }).length > 1) doppelt = true;
+    });
+  }
+  auto = S.bestellungen.length - frei;
+  chk('Bestand immer ganzzahlig zwischen 0 und Maximum', ok);
+  chk('Tracking läuft nur vorwärts und endet mit der Lieferung', weg && S.bestellungen.every(function(b){ return b.status !== 'fertig' || b.gesehen === 3; }));
+  chk('Nie zwei offene Bestellungen je Artikel', !doppelt);
+  chk('Mit Automatik keine Fehltage', S.fehlTage === 0, String(S.fehlTage));
+  chk('Beide Wege kommen vor (automatisch und Freigabe)', auto > 0 && frei > 0, auto + ' / ' + frei);
+  chk('Jede Lieferung hat genau eine Rechnung', S.rechnungen.length === S.bestellungen.filter(function(b){ return b.status === 'fertig'; }).length, String(S.rechnungen.length));
+  neu(); S.auto = false; for (i = 0; i < 60; i++) tagWeiter();
+  chk('Ohne Automatik läuft das Lager leer', S.artikel.every(function(p){ return p.bestand === 0; }) && S.fehlTage > 0);
+  chk('Jeder Lieferant hat eine Verknüpfung', ARTIKEL.every(function(a){ return VERBINDUNGEN.some(function(v){ return v.name === a.lieferant; }); }));
+  neu(); return out;
+}
+
+neu();
+if (location.hash === '#dev'){ $('kslg-dev').hidden = false; $('kslg-dev').textContent = selbsttest().join('\n'); }
+spielen(!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches));
+})();
+</script>
+</body>
+</html>

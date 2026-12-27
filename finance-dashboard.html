@@ -267,11 +267,30 @@
    DATENMODELL — eine zentrale Quelle, alle Kennzahlen werden daraus berechnet
    ========================================================================= */
 
-var MONTHS = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
-var MONTH_ORDER = {'Jan':0,'Feb':1,'Mär':2,'Apr':3,'Mai':4,'Jun':5,'Jul':6,'Aug':7,'Sep':8,'Okt':9,'Nov':10,'Dez':11};
-/* "Heute" = 09.08.2026 -> Jan-Jul (7 Monate) sind abgeschlossenes Ist, Aug-Dez ist noch nicht passiert.
-   Verhindert, dass "Stand" und "Hochrechnung Gesamtjahr" identisch sind (das wäre nur am 31.12. korrekt). */
+/* ROLLENDES GESCHÄFTSJAHR: Die Demo datiert sich selbst. Gezeigt werden immer 12 Monate, von denen
+   genau 7 abgeschlossen sind (Ist) und 5 noch offen (Plan) — der laufende Monat ist der erste offene.
+   Damit bleiben alle Kennzahlen gleich, nur die Monatsnamen und Jahre wandern mit dem heutigen Tag.
+   Position 0 ist also der Beginn des Geschäftsjahres, nicht zwingend Jänner. */
+var MONTH_NAMES = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
 var TODAY_ELAPSED_MONTHS = 7;
+var JETZT = new Date();
+var MONTHS = [], MONTH_YEARS = [], MONTH_ORDER = {};
+for (var _m=0;_m<12;_m++){
+  var _d = new Date(JETZT.getFullYear(), JETZT.getMonth() - TODAY_ELAPSED_MONTHS + _m, 1);
+  MONTHS.push(MONTH_NAMES[_d.getMonth()]);
+  MONTH_YEARS.push(_d.getFullYear());
+  MONTH_ORDER[MONTHS[_m]] = _m;
+}
+function monthLabel(i){ return MONTHS[i]+' '+MONTH_YEARS[i]; }
+function rangeLabel(a,b){
+  if (a===b) return monthLabel(a);
+  return MONTH_YEARS[a]===MONTH_YEARS[b] ? MONTHS[a]+'–'+monthLabel(b) : monthLabel(a)+' – '+monthLabel(b);
+}
+function quarterLabel(q){ return 'Q'+(q+1)+' ('+rangeLabel(q*3,q*3+2)+')'; }
+/* Startet das Geschäftsjahr im Jänner, ist es ein normales Kalenderjahr. */
+var YEAR_LABEL = MONTH_YEARS[0]===MONTH_YEARS[11] ? String(MONTH_YEARS[0])
+  : MONTH_YEARS[0]+'/'+String(MONTH_YEARS[11]).slice(2);
+var FY_LABEL = (MONTH_YEARS[0]===MONTH_YEARS[11] ? 'Jahr ' : 'Geschäftsjahr ')+YEAR_LABEL;
 
 var REVENUE = [195000,205000,235000,250000,240000,260000,220000,200000,245000,275000,290000,265000];
 
@@ -864,10 +883,10 @@ function makeSortable(table){
 var filter = { mode:'jahr', start:0, end:TODAY_ELAPSED_MONTHS-1 };
 
 function filterLabel(){
-  if (filter.mode==='jahr') return 'Jahr 2026 (YTD bis '+MONTHS[TODAY_ELAPSED_MONTHS-1]+')';
-  if (filter.mode==='monat') return MONTHS[filter.start]+' 2026';
-  if (filter.mode==='quartal') return 'Q'+(Math.floor(filter.start/3)+1)+' 2026';
-  return MONTHS[filter.start]+'–'+MONTHS[filter.end]+' 2026';
+  if (filter.mode==='jahr') return FY_LABEL+' (bis '+monthLabel(TODAY_ELAPSED_MONTHS-1)+')';
+  if (filter.mode==='monat') return monthLabel(filter.start);
+  if (filter.mode==='quartal') return quarterLabel(Math.floor(filter.start/3));
+  return rangeLabel(filter.start, filter.end);
 }
 
 /* Ist = Zeitraum liegt komplett in der Vergangenheit, Plan = komplett in der Zukunft, sonst gemischt */
@@ -903,22 +922,25 @@ function renderFilterControls(){
   wrap.innerHTML = '';
   if (filter.mode==='monat'){
     var sel = document.createElement('select'); sel.className='ksfd-filter-sel';
-    MONTHS.forEach(function(m,i){ var o=document.createElement('option'); o.value=i; o.textContent=m+' 2026'; sel.appendChild(o); });
+    MONTHS.forEach(function(m,i){ var o=document.createElement('option'); o.value=i; o.textContent=monthLabel(i); sel.appendChild(o); });
     sel.value = filter.start;
     sel.addEventListener('change', function(){ filter.start=filter.end=parseInt(sel.value,10); renderAll(); });
     wrap.appendChild(sel);
   } else if (filter.mode==='quartal'){
     var sel2 = document.createElement('select'); sel2.className='ksfd-filter-sel';
-    ['Q1','Q2','Q3','Q4'].forEach(function(q,i){ var o=document.createElement('option'); o.value=i; o.textContent=q+' 2026'; sel2.appendChild(o); });
+    ['Q1','Q2','Q3','Q4'].forEach(function(q,i){ var o=document.createElement('option'); o.value=i; o.textContent=quarterLabel(i); sel2.appendChild(o); });
     sel2.value = Math.floor(filter.start/3);
     sel2.addEventListener('change', function(){ var q=parseInt(sel2.value,10); filter.start=q*3; filter.end=q*3+2; renderAll(); });
     wrap.appendChild(sel2);
   } else if (filter.mode==='zeitraum'){
-    var s1 = document.createElement('input'); s1.type='month'; s1.className='ksfd-filter-sel'; s1.value='2026-01';
-    var s2 = document.createElement('input'); s2.type='month'; s2.className='ksfd-filter-sel'; s2.value='2026-12';
+    var monatsWahl = function(wert){
+      var s = document.createElement('select'); s.className='ksfd-filter-sel';
+      MONTHS.forEach(function(m,i){ var o=document.createElement('option'); o.value=i; o.textContent=monthLabel(i); s.appendChild(o); });
+      s.value = wert; return s;
+    };
+    var s1 = monatsWahl(filter.start), s2 = monatsWahl(filter.end);
     var upd = function(){
-      var m1 = parseInt(s1.value.split('-')[1],10)-1, m2 = parseInt(s2.value.split('-')[1],10)-1;
-      if (isNaN(m1)) m1=0; if (isNaN(m2)) m2=11;
+      var m1 = parseInt(s1.value,10), m2 = parseInt(s2.value,10);
       filter.start = Math.min(m1,m2); filter.end = Math.max(m1,m2);
       renderAll();
     };
@@ -928,7 +950,7 @@ function renderFilterControls(){
     wrap.appendChild(von); wrap.appendChild(s1); wrap.appendChild(bis); wrap.appendChild(s2);
   } else if (filter.mode==='jahr'){
     var sel3 = document.createElement('select'); sel3.className='ksfd-filter-sel';
-    var o3 = document.createElement('option'); o3.textContent='2026'; sel3.appendChild(o3);
+    var o3 = document.createElement('option'); o3.textContent=YEAR_LABEL; sel3.appendChild(o3);
     sel3.disabled = true; sel3.title = 'Demo enthält nur ein Beispieljahr';
     wrap.appendChild(sel3);
   }
@@ -992,11 +1014,11 @@ function renderTab_uebersicht(){
   html += kpiCard('Personalkosten', eur(c.personal), pct(c.personal/c.revenue*100)+' vom Umsatz');
   html += kpiCard('Overhead-Kosten', eur(c.overhead), pct(c.overhead/c.revenue*100)+' vom Umsatz');
   html += kpiCard('EBITDA', eur(c.ebitda), pct(c.ebitda/c.revenue*100)+' Marge');
-  html += kpiCard('DSO', '<span class="'+statusClass(statusByThreshold(DSO,30,45,false))+'">'+num(DSO)+' Tage</span>', 'Trend steigend (Jan: 28)');
+  html += kpiCard('DSO', '<span class="'+statusClass(statusByThreshold(DSO,30,45,false))+'">'+num(DSO)+' Tage</span>', 'Trend steigend ('+MONTHS[0]+': '+DSO_TREND[0]+')');
   html += kpiCard('Cash-Runway', '<span class="'+statusClass(statusByThreshold(RUNWAY_MONTHS,12,6,true))+'">'+RUNWAY_MONTHS.toLocaleString('de-DE',{maximumFractionDigits:1})+' Monate</span>', 'bei aktueller Burn Rate');
   html += '</div>';
 
-  html += '<div class="ksfd-h2">Hochrechnung Gesamtjahr 2026 (Run-Rate)</div>';
+  html += '<div class="ksfd-h2">Hochrechnung '+FY_LABEL+' (Run-Rate)</div>';
   html += '<div class="ksfd-grid ksfd-dark">';
   html += kpiCard('Umsatz', eur(full.revenue));
   html += kpiCard('Rohertrag', eur(full.rohertrag), pct(full.rohertrag/full.revenue*100)+' Marge');
@@ -1224,7 +1246,7 @@ function renderTab_ford(){
   var html = '';
   html += '<div class="ksfd-grid">';
   html += kpiCard('Offene Forderungen', eur(TOTAL_RECEIVABLES));
-  html += kpiCard('DSO', '<span class="'+statusClass(statusByThreshold(DSO,30,45,false))+'">'+num(DSO)+' Tage</span>', 'Trend steigend (Jan: '+DSO_TREND[0]+')');
+  html += kpiCard('DSO', '<span class="'+statusClass(statusByThreshold(DSO,30,45,false))+'">'+num(DSO)+' Tage</span>', 'Trend steigend ('+MONTHS[0]+': '+DSO_TREND[0]+')');
   html += kpiCard('Offene Rechnungen', num(RECEIVABLES.length));
   html += kpiCard('Ausfallquote (Ø, historisch)', pct(AUSFALLQUOTE*100,2), '~'+eur(AUSFALLQUOTE*TOTAL_REVENUE)+' / Jahr');
   html += '</div>';

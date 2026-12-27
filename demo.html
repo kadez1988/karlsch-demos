@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Automatisierungen für dein Unternehmen — Karl Schedlberger</title>
-<meta name="description" content="Drei Beispiele aus meiner Arbeit: Finance Dashboard, Warn-Bot und Rechnungs-Cockpit — voll bedienbar, mit erfundenen Beispieldaten.">
+<meta name="description" content="Vier Beispiele: Finance Dashboard, Warn-Bot, Rechnungs-Cockpit und Warenlager — voll bedienbar, mit erfundenen Beispieldaten.">
 <!-- ===========================================================================
      Fertige Seite mit den drei Demos. Liegt auf GitHub Pages und laesst sich
      auf zwei Arten nutzen:
@@ -120,7 +120,7 @@
   <div id="intro">
     <h1>Automatisierungen für dein Unternehmen</h1>
 
-    <p class="lead">Drei Beispiele aus meiner Arbeit — voll bedienbar, mit erfundenen Zahlen einer
+    <p class="lead">Vier Beispiele, was sich automatisieren lässt — voll bedienbar, mit erfundenen Zahlen einer
       „Beispiel GmbH".</p>
 
     <p>In der Praxis wird jedes Werkzeug auf das Unternehmen zugeschnitten und hängt direkt an deinen
@@ -130,7 +130,7 @@
 
   <p class="hinweis">Es wird nichts versendet, nichts erhoben, nichts gespeichert.</p>
 
-  <p class="wahl">Drei Beispiele — klick zum Umschalten</p>
+  <p class="wahl">Vier Beispiele — klick zum Umschalten</p>
   <div class="reiter" id="reiter" role="tablist" aria-label="Demo auswählen"></div>
 
   <h2 class="demoname" id="demoname"></h2>
@@ -161,8 +161,10 @@
 
 <script>
 (function(){
-  var BASIS  = 'https://kadez1988.github.io/karlsch-demos/';
-  var QUELLE = 'https://kadez1988.github.io';
+  /* Lokal (Vorschau vor dem Push) die lokalen Dateien laden, sonst GitHub Pages. */
+  var LOKAL  = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  var BASIS  = LOKAL ? '' : 'https://kadez1988.github.io/karlsch-demos/';
+  var QUELLE = LOKAL ? location.origin : 'https://kadez1988.github.io';
 
   var DEMOS = [
     { schl:'fd', typ:'ksfd-hoehe', name:'Finance Dashboard', datei:'finance-dashboard.html', hoehe:3200,
@@ -171,7 +173,9 @@
     { schl:'bot', typ:'ksbot-hoehe', name:'Warn-Bot', datei:'warn-bot.html', hoehe:2950,
       text:'Risikomanagement in Echtzeit: Der Bot meldet von selbst, wenn die Liquidität knapp wird, eine Rechnung die Mahnstufe erreicht, ein Stammkunde nicht mehr bestellt oder ein Vertrag stillschweigend weiterläuft — Schwellen und Empfänger stellst du selbst ein.' },
     { schl:'rl', typ:'ksrl-hoehe', name:'Rechnungs-Cockpit', datei:'rechnungslegung.html', hoehe:2600,
-      text:'Rechnung schreiben — um den Rest kümmert sich das Programm: Versand an Kunde und Buchhaltung, laufender Abgleich der Zahlungseingänge am Bankkonto, Mahnwesen von der Zahlungserinnerung bis zur letzten Mahnung.' }
+      text:'Rechnung schreiben — um den Rest kümmert sich das Programm: Versand an Kunde und Buchhaltung, laufender Abgleich der Zahlungseingänge am Bankkonto, Mahnwesen von der Zahlungserinnerung bis zur letzten Mahnung.' },
+    { schl:'lg', typ:'kslg-hoehe', name:'Warenlager', datei:'warenlager.html', hoehe:1500,
+      text:'Verknüpft mit deinen Lieferanten, zum Beispiel über die Amazon Business API. Geht ein Artikel zur Neige, entsteht die Nachbestellung von selbst. Kleine Beträge gehen direkt raus, größere gibst du mit einem Klick frei. Du siehst, wo die Ware ist und wann sie ankommt. Kommt die Lieferung, füllt sich das Lager und die Rechnung landet in der Buchhaltung.' }
   ];
 
   /* Eingebettet auf karlsch.at: eigener Hintergrund und Innenabstand weg, damit

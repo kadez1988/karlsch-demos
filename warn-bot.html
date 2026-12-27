@@ -522,12 +522,13 @@ var KUNDEN_STILL = [
   { kunde:'Kunde J (Einzelhandel)', anteil:0.03, rechnungen:3,  wochenStill:5.0 }
 ];
 
-/* Verträge, die sich automatisch verlängern. tageBisFrist = Stand des Meldetags. */
+/* Verträge, die sich automatisch verlängern. tageBisFrist = Stand des Meldetags;
+   Frist- und Verlängerungsdatum werden daraus beim Rendern berechnet und wandern mit. */
 var VERTRAEGE = [
   { partner:'Lieferant A (IT und Cloud)', was:'Cloud- und Lizenzvertrag', jahreswert:28400,
-    fristBis:'31.08.2026', verlaengertAm:'01.10.2026', tageBisFrist:27 },
+    tageBisFrist:27 },
   { partner:'Lieferant F (Marketing)',    was:'Agentur-Rahmenvertrag',    jahreswert:17400,
-    fristBis:'15.09.2026', verlaengertAm:'01.11.2026', tageBisFrist:40 }
+    tageBisFrist:40 }
 ];
 
 var EMPFAENGER = {
@@ -849,6 +850,8 @@ function stillEvent(k, tagIdx, zeit){
 
 /* — Vertrag ——————————————————————————————————————————————————————— */
 function vertragEvent(v, tagIdx, zeit){
+  var frist = plusTage(TAGE[tagIdx], v.tageBisFrist);
+  var verlaengertAm = fmtVoll(plusTage(frist, 31)), fristBis = fmtVoll(frist);
   return {
     id:'vertrag-' + v.partner, regel:'vertrag', tag:tagIdx, zeit:zeit,
     pruef:v.tageBisFrist,
@@ -856,8 +859,8 @@ function vertragEvent(v, tagIdx, zeit){
     titel:'Kündigungsfrist läuft · ' + v.partner.split(' (')[0],
     body:
         zeile('<b>' + esc(v.was) + '</b> mit ' + esc(v.partner))
-      + zeile('Verlängert sich am <b>' + v.verlaengertAm + '</b> automatisch um ein Jahr, wenn bis '
-            + '<b>' + v.fristBis + '</b> nicht gekündigt wird.')
+      + zeile('Verlängert sich am <b>' + verlaengertAm + '</b> automatisch um ein Jahr, wenn bis '
+            + '<b>' + fristBis + '</b> nicht gekündigt wird.')
       + zeile('Das sind <b>' + v.tageBisFrist + ' Tage</b> Zeit — Jahreswert <b>'
             + eur(v.jahreswert) + '</b>.'),
     aktionen:[

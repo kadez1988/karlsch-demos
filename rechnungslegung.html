@@ -405,7 +405,7 @@
               <option value="bezahlt">Bezahlt</option>
               <option value="storniert">Storniert</option>
             </select>
-            <select id="ksrl-f-jahr" aria-label="Jahr filtern"><option value="">Alle Jahre</option><option value="2026">2026</option></select>
+            <select id="ksrl-f-jahr" aria-label="Jahr filtern"><option value="">Alle Jahre</option></select>
             <select id="ksrl-f-monat" aria-label="Monat filtern">
               <option value="">Alle Monate</option>
               <option value="01">Jänner</option><option value="02">Februar</option><option value="03">März</option>
@@ -435,7 +435,7 @@
             </div>
             <div class="ksrl-field">
               <label>Leistungszeitraum</label>
-              <input type="text" id="ksrl-nr-zeitraum" placeholder="z.B. Juli 2026">
+              <input type="text" id="ksrl-nr-zeitraum" placeholder="z.B. Leistungsmonat">
             </div>
             <div class="ksrl-field">
               <label>Zahlungsziel (Tage)</label>
@@ -545,8 +545,13 @@
        Vorschauen dieselben Zahlen zeigen)
    ========================================================================= */
 
-var TODAY = '2026-08-09';
-var JAHR = 2026;
+/* Die Demo datiert sich selbst: Heute = echter heutiger Tag (lokale Zeit). Alle Rechnungs-, Zahlungs-
+   und Mahndaten hängen als Abstand in Tagen daran. Die Beispielbeträge wurden für den 09.08.2026
+   abgestimmt (REF_HEUTE); VERSATZ verschiebt nur die Daten — die Beträge bleiben auf den Cent gleich. */
+var JETZT = new Date();
+var TODAY = JETZT.getFullYear() + '-' + pad2(JETZT.getMonth()+1) + '-' + pad2(JETZT.getDate());
+var REF_HEUTE = '2026-08-09';
+var VERSATZ = dnum(TODAY) - dnum(REF_HEUTE);
 var UST_SATZ = 0.20;
 var ZAHLUNGSZIEL = 30;
 
@@ -670,6 +675,7 @@ function addDays(iso, n){ return dstr(dnum(iso) + n); }
 function diffDays(a, b){ return dnum(a) - dnum(b); }
 function fmtDatum(iso){ if (!iso) return '-'; var p = iso.split('-'); return p[2] + '.' + p[1] + '.' + p[0]; }
 function monatIdx(iso){ return +iso.split('-')[1] - 1; }
+function vormonat(){ return MONATSNAMEN[(monatIdx(TODAY) + 11) % 12]; }
 function monatName(iso){ return MONATSNAMEN[monatIdx(iso)] + ' ' + iso.split('-')[0]; }
 
 /* Geld: intern immer Cent als Integer, erst zur Anzeige formatiert.
@@ -752,7 +758,7 @@ function baueRechnungen(){
 
   /* --- 2) Bezahlte Historie je Kunde --- */
   var todayIdx = dnum(TODAY);
-  var startIdx = dnum('2026-01-08'), endIdx = dnum('2026-08-03');
+  var startIdx = dnum('2026-01-08') + VERSATZ, endIdx = dnum('2026-08-03') + VERSATZ;
   var seed = 7;
 
   for (i=0;i<CUSTOMERS.length;i++){
@@ -779,7 +785,7 @@ function baueRechnungen(){
       var di = Math.min(even, maxIdx);
       if (di < startIdx) di = startIdx;
       datum2.push(dstr(di));
-      var g = REVENUE[monatIdx(datum2[j])];
+      var g = REVENUE[monatIdx(addDays(datum2[j], -VERSATZ))];   /* Gewicht aus dem Referenzmonat */
       gewicht.push(g); gewichtSum += g;
     }
 
@@ -846,9 +852,9 @@ function baueBankTx(rechnungen){
     });
   }
   var ausgaenge = [
-    { datum:'2026-08-05', gegen:LIEFERANTEN[0], betragCent:-842000, zweck:'ER-5510 Cloud-Infrastruktur Juli' },
-    { datum:'2026-08-03', gegen:LIEFERANTEN[3], betragCent:-510000, zweck:'ER-5537 Kampagne Sommer' },
-    { datum:'2026-07-31', gegen:LIEFERANTEN[2], betragCent:-198000, zweck:'ER-5531 Reinigung Juli' }
+    { datum:addDays(TODAY, -4), gegen:LIEFERANTEN[0], betragCent:-842000, zweck:'ER-5510 Cloud-Infrastruktur ' + vormonat() },
+    { datum:addDays(TODAY, -6), gegen:LIEFERANTEN[3], betragCent:-510000, zweck:'ER-5537 Online-Kampagne' },
+    { datum:addDays(TODAY, -9), gegen:LIEFERANTEN[2], betragCent:-198000, zweck:'ER-5531 Reinigung ' + vormonat() }
   ];
   for (i=0;i<ausgaenge.length;i++){ ausgaenge[i].eingang = false; ausgaenge[i].typ = 'kein_eingang'; tx.push(ausgaenge[i]); }
   tx.sort(function(a,b){ return a.datum < b.datum ? 1 : -1; });
@@ -1293,7 +1299,7 @@ function baueReport(){
     review.push({ r:teil, betragCent:1200000, datum:addDays(TODAY,-3),
       grund:'Teilzahlung: ' + eur2(1200000) + ' statt ' + eur2(bruttoVon(teil)) });
   }
-  unmatched.push({ gegen:kunde('DIV').name, betragCent:485000, datum:addDays(TODAY,-4), zweck:'Zahlung August, keine Rechnungsnummer angegeben' });
+  unmatched.push({ gegen:kunde('DIV').name, betragCent:485000, datum:addDays(TODAY,-4), zweck:'Zahlung ' + vormonat() + ', keine Rechnungsnummer angegeben' });
   var alt = state.rechnungen.filter(function(r){ return r.status === 'bezahlt'; })
     .sort(function(a,b){ return a.bezahltAm < b.bezahltAm ? 1 : -1; })[0];
   if (alt) bereits.push({ r:alt, betragCent:bruttoVon(alt), datum:alt.bezahltAm });
@@ -1413,7 +1419,7 @@ function kundeFormHtml(k){
           (k.id === 'DIV' ? 'Sammelkonto für viele Kleinkunden (Demo-Vereinfachung).' : '') + '</textarea></div>' +
       '</div>' +
       '<div class="ksrl-summen" style="max-width:340px;margin-left:auto;">' +
-        '<div><span>Rechnungen 2026</span><span>' + s.anzahl + '</span></div>' +
+        '<div><span>Rechnungen (letzte 7 Monate)</span><span>' + s.anzahl + '</span></div>' +
         '<div><span>Umsatz netto</span><span>' + eur0(s.nettoCent) + '</span></div>' +
         '<div class="brutto"><span>Offener Betrag</span><span>' + eur0(s.offenCent) + '</span></div>' +
       '</div>' +
@@ -1735,6 +1741,12 @@ function init(){
 
   $('ksrl-f-kunde').innerHTML = '<option value="">Alle Kunden</option>' + CUSTOMERS.map(function(k){
     return '<option value="' + esc(k.id) + '">' + esc(k.name) + ' (' + esc(k.id) + ')</option>';
+  }).join('');
+  /* Jahresfilter aus den Daten — rund um den Jahreswechsel sind es zwei Jahre. */
+  var jahre = {};
+  state.rechnungen.forEach(function(r){ jahre[r.datum.slice(0,4)] = 1; });
+  $('ksrl-f-jahr').innerHTML = '<option value="">Alle Jahre</option>' + Object.keys(jahre).sort().reverse().map(function(j){
+    return '<option value="' + j + '">' + j + '</option>';
   }).join('');
   $('ksrl-mahn-datum').value = TODAY;
   $('ksrl-mahn-datum').min = TODAY;
